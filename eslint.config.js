@@ -1,2 +1,10 @@
 import { configApp } from '@adonisjs/eslint-config'
-export default configApp()
+
+const app = configApp()
+
+export default [
+  ...app,
+  {
+    ignores: ['inertia/components/hc/**/*.d.ts'],
+  },
+]

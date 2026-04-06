@@ -73,7 +73,8 @@ test.group('Patient data requests (integration)', (group) => {
 
     await pr.refresh()
     assert.equal(pr.status, 'completed')
-    assert.isNotNull(pr.resultReference)
-    assert.include(pr.resultReference!, 'fhirPathBirthDate')
+    assert.isNotNull(pr.resultJson)
+    assert.property(pr.resultJson, 'fhirPathBirthDate')
+    assert.equal(pr.fhirPatientResourceId, 'PID-1')
   })
 })

@@ -2,6 +2,7 @@ import fhirpath from 'fhirpath'
 // Subpath typings are not published; runtime resolves via package "fhir-context".
 import fhirR4 from 'fhirpath/fhir-context/r4/index.js'
 import type PatientDataRequest from '#models/patient_data_request'
+import type { PatientDataRequestResultJson } from '#types/patient_data_request_result'
 
 /**
  * Placeholder fetch + FHIRPath validation. Replace with real health-site + FHIR server integration.
@@ -26,20 +27,37 @@ export default class HealthDataFetchService {
     }
   }
 
-  async process(request: PatientDataRequest): Promise<{ resultReference: string }> {
+  async process(request: PatientDataRequest): Promise<{
+    resultJson: PatientDataRequestResultJson
+    fhirPatientResourceId: string | null
+  }> {
     const bundle = HealthDataFetchService.buildStubBundle(request)
-    const patient = (bundle as { entry: { resource: unknown }[] }).entry[0]!.resource
+    const patient = (bundle as { entry: { resource: unknown }[] }).entry[0]!.resource as {
+      resourceType?: string
+      id?: string
+    }
     const birthDates = fhirpath.evaluate(patient, 'birthDate', undefined, fhirR4) as unknown[]
     const first = birthDates[0]
-    const ref = {
+
+    const resultJson: PatientDataRequestResultJson = {
       stub: true,
       patientIdAtSite: request.patientIdAtSite,
       period: {
-        start: request.periodStart.toISODate(),
-        end: request.periodEnd.toISODate(),
+        start: request.periodStart.toISODate() ?? undefined,
+        end: request.periodEnd.toISODate() ?? undefined,
       },
       fhirPathBirthDate: first ?? null,
+      resourceCounts: {
+        encounters: null,
+        observations: null,
+        medications: null,
+        procedures: null,
+      },
     }
-    return { resultReference: JSON.stringify(ref) }
+
+    return {
+      resultJson,
+      fhirPatientResourceId: patient.id ?? request.patientIdAtSite,
+    }
   }
 }

@@ -12,6 +12,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import type { JsonValue } from '#types/json_value'
 
 function dispatchFetchJob(patientDataRequestId: number) {
   if (app.getEnvironment() === 'test') {
@@ -54,6 +55,8 @@ export default class PatientDataRequestsController {
         periodEnd: r.periodEnd.toISODate(),
         errorMessage: r.errorMessage,
         resultReference: r.resultReference,
+        resultJson: r.resultJson,
+        fhirPatientResourceId: r.fhirPatientResourceId,
         createdAt: r.createdAt?.toISO() ?? '',
         healthSite: { id: r.healthSite.id, name: r.healthSite.name, slug: r.healthSite.slug },
       })),
@@ -82,6 +85,8 @@ export default class PatientDataRequestsController {
         periodEnd: patientRequest.periodEnd.toISODate(),
         errorMessage: patientRequest.errorMessage,
         resultReference: patientRequest.resultReference,
+        resultJson: (patientRequest.resultJson ?? null) as JsonValue | null,
+        fhirPatientResourceId: patientRequest.fhirPatientResourceId,
         bullmqJobId: patientRequest.bullmqJobId,
         createdAt: patientRequest.createdAt?.toISO() ?? '',
         healthSite: {
@@ -153,6 +158,9 @@ export default class PatientDataRequestsController {
 
     patientRequest.status = 'queued'
     patientRequest.errorMessage = null
+    patientRequest.resultJson = null
+    patientRequest.fhirPatientResourceId = null
+    patientRequest.resultReference = null
     await patientRequest.save()
     await dispatchFetchJob(patientRequest.id)
 

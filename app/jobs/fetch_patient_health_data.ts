@@ -16,17 +16,24 @@ export default class FetchPatientHealthData extends Job {
 
     request.status = 'running'
     request.errorMessage = null
+    request.resultJson = null
+    request.fhirPatientResourceId = null
+    request.resultReference = null
     await request.save()
 
     try {
       const service = new HealthDataFetchService()
-      const { resultReference } = await service.process(request)
+      const { resultJson, fhirPatientResourceId } = await service.process(request)
       request.status = 'completed'
-      request.resultReference = resultReference
+      request.resultJson = resultJson
+      request.fhirPatientResourceId = fhirPatientResourceId
       await request.save()
     } catch (error) {
       request.status = 'failed'
       request.errorMessage = error instanceof Error ? error.message : 'Unknown error'
+      request.resultJson = {
+        error: { message: request.errorMessage },
+      }
       await request.save()
       throw error
     }

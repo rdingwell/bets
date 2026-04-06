@@ -1,6 +1,8 @@
 import { Form, Link } from '@adonisjs/inertia/react'
+import type { FC } from 'react'
+import type { JsonValue } from '#types/json_value'
 
-export default function PatientDataRequestShow(props: {
+type ShowProps = {
   request: {
     id: number
     status: string
@@ -9,21 +11,26 @@ export default function PatientDataRequestShow(props: {
     periodEnd: string | null
     errorMessage: string | null
     resultReference: string | null
+    resultJson: JsonValue | null
+    fhirPatientResourceId: string | null
     bullmqJobId: string | null
     createdAt: string
     healthSite: { id: number; name: string; slug: string }
     batch: { id: number; source: string }
   }
-}) {
+}
+
+const PatientDataRequestShow: FC<ShowProps> = (props) => {
   const { request: r } = props
-  let parsed: unknown = null
+  let legacyReferenceParsed: unknown = null
   if (r.resultReference) {
     try {
-      parsed = JSON.parse(r.resultReference) as unknown
+      legacyReferenceParsed = JSON.parse(r.resultReference) as unknown
     } catch {
-      parsed = r.resultReference
+      legacyReferenceParsed = r.resultReference
     }
   }
+  const displayPayload = r.resultJson ?? legacyReferenceParsed
 
   return (
     <div className="request-detail">
@@ -69,12 +76,14 @@ export default function PatientDataRequestShow(props: {
       </dl>
 
       <section>
-        <h2>Result (placeholder)</h2>
+        <h2>Result summary (JSON)</h2>
         <p className="muted">
-          This page will later show FHIR payloads and links to your FHIR server. For now we store a JSON
-          summary from the worker.
+          Structured metadata from the worker (resource counts, validation notes, errors, etc.). Raw FHIR
+          bundles are not stored here. Legacy rows may only have <code>result_reference</code>.
         </p>
-        <pre className="code-block">{JSON.stringify(parsed, null, 2)}</pre>
+        <pre className="code-block">
+          {displayPayload === null ? 'null' : JSON.stringify(displayPayload, null, 2)}
+        </pre>
       </section>
 
       {(r.status === 'failed' || r.status === 'completed') && (
@@ -87,3 +96,5 @@ export default function PatientDataRequestShow(props: {
     </div>
   )
 }
+
+export default PatientDataRequestShow

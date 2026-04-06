@@ -1,5 +1,7 @@
 /** Maps API patient request rows to the shape expected by `hc/*` table + details. */
 
+import type { JsonValue } from '#types/json_value'
+
 export type ApiPatientRequestRow = {
   id: number
   status: string
@@ -8,6 +10,9 @@ export type ApiPatientRequestRow = {
   periodEnd: string | null
   errorMessage: string | null
   resultReference: string | null
+  /** Structured summary (counts, stub metadata, errors, etc.) — not raw FHIR. */
+  resultJson: JsonValue | null
+  fhirPatientResourceId: string | null
   createdAt: string
   healthSite: { id: number; name: string; slug: string }
 }
@@ -40,6 +45,37 @@ export type HcPatientRequestRow = {
   _dbId: number
 }
 
+function formatResourceCount(value: unknown): string | number {
+  if (typeof value === 'number') return value
+  return '—'
+}
+
+function buildCompletedDetails(
+  req: ApiPatientRequestRow
+): NonNullable<HcPatientRequestRow['details']> {
+  const rj =
+    req.resultJson !== null && typeof req.resultJson === 'object' && !Array.isArray(req.resultJson)
+      ? (req.resultJson as { resourceCounts?: Record<string, unknown> })
+      : null
+  const rc = rj?.resourceCounts
+  if (rc) {
+    return {
+      encounters: formatResourceCount(rc.encounters),
+      observations: formatResourceCount(rc.observations),
+      medications: formatResourceCount(rc.medications),
+      procedures: formatResourceCount(rc.procedures),
+      downloadUrl: req.resultReference,
+    }
+  }
+  return {
+    encounters: '—',
+    observations: '—',
+    medications: '—',
+    procedures: '—',
+    downloadUrl: req.resultReference,
+  }
+}
+
 function mapStatus(s: string): HcPatientRequestRow['status'] {
   if (s === 'completed' || s === 'failed') return s
   if (s === 'running' || s === 'processing') return 'processing'
@@ -55,16 +91,7 @@ export function mapApiPatientRequestToHc(
   /** ISO string so `useRequestSorting` / `Date` sorting is reliable; RequestRow formats for display. */
   const requestedAt = req.createdAt || ''
 
-  const details =
-    status === 'completed'
-      ? {
-          encounters: '—',
-          observations: '—',
-          medications: '—',
-          procedures: '—',
-          downloadUrl: req.resultReference,
-        }
-      : null
+  const details = status === 'completed' ? buildCompletedDetails(req) : null
 
   const error =
     status === 'failed'

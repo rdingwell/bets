@@ -1,10 +1,10 @@
 import { router, usePage } from '@inertiajs/react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FC } from 'react'
 import AppHeader from '~/components/hc/AppHeader'
 import ActionsBar from '~/components/hc/ActionsBar'
 import StatsCards from '~/components/hc/StatsCards'
 import RequestsTable from '~/components/hc/RequestsTable'
-import NewRequestModal from '~/components/hc/NewRequestModal'
+import NewRequestModal, { type NewRequestModalSubmitPayload } from '~/components/hc/NewRequestModal'
 import { mapApiPatientRequestToHc, type ApiPatientRequestRow } from '~/lib/map_patient_request_to_hc'
 import { buildBatches, parseRequestsCsv } from '~/lib/csv_import'
 import { toast } from 'sonner'
@@ -13,11 +13,13 @@ type HealthSiteOption = { id: number; name: string; slug: string }
 
 type SortField = 'id' | 'site' | 'patientId' | 'requestedBy' | 'status' | 'requestedAt' | 'records'
 
-export default function PatientRequestsDashboard(props: {
+type DashboardProps = {
   requests: ApiPatientRequestRow[]
   healthSites: HealthSiteOption[]
   filters: { status: string; sort: string; direction: string }
-}) {
+}
+
+const PatientRequestsDashboard: FC<DashboardProps> = (props) => {
   const { requests, healthSites } = props
   const page = usePage()
   const user = page.props.user as
@@ -140,10 +142,8 @@ export default function PatientRequestsDashboard(props: {
     }
   }
 
-  function submitNewRequest(payload: {
-    healthSiteId: number
-    patients: Array<{ patientIdAtSite: string; periodStart: string; periodEnd: string }>
-  }) {
+  function submitNewRequest(payload: NewRequestModalSubmitPayload) {
+    if (!('healthSiteId' in payload)) return
     router.post('/dashboard/patient-requests', payload)
   }
 
@@ -191,3 +191,5 @@ export default function PatientRequestsDashboard(props: {
     </div>
   )
 }
+
+export default PatientRequestsDashboard

@@ -7,7 +7,8 @@
     "jsx": "react-jsx",
     "paths": {
       "~/*": ["./*"],
-      "@generated/*": ["../.adonisjs/client/*"]
+      "@generated/*": ["../.adonisjs/client/*"],
+      "#types/*": ["../app/types/*"]
     }
   },
   "include": [

@@ -49,11 +49,13 @@ export class PatientDataRequestSchema extends BaseModel {
     'bullmqJobId',
     'createdAt',
     'errorMessage',
+    'fhirPatientResourceId',
     'healthSiteId',
     'id',
     'patientIdAtSite',
     'periodEnd',
     'periodStart',
+    'resultJson',
     'resultReference',
     'status',
     'updatedAt',
@@ -69,6 +71,8 @@ export class PatientDataRequestSchema extends BaseModel {
   @column()
   declare errorMessage: string | null
   @column()
+  declare fhirPatientResourceId: string | null
+  @column()
   declare healthSiteId: number
   @column({ isPrimary: true })
   declare id: number
@@ -78,6 +82,8 @@ export class PatientDataRequestSchema extends BaseModel {
   declare periodEnd: DateTime
   @column.date()
   declare periodStart: DateTime
+  @column()
+  declare resultJson: any | null
   @column()
   declare resultReference: string | null
   @column()
