@@ -19,6 +19,7 @@ export default function DefaultLayout(props: { children: React.ReactNode }) {
             {user ? (
               <>
                 <Link href="/dashboard/patient-requests">Dashboard</Link>
+                {user.role === 'admin' && <Link href="/admin">Admin</Link>}
                 <span>{user.initials}</span>
                 <Form route="session.destroy">
                   <button type="submit">Logout</button>

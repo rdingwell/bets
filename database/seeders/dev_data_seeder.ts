@@ -12,9 +12,32 @@ const DEV_SOURCE = 'dev_seed'
 const DEV_EMAIL = 'dev@example.com'
 const DEV_PASSWORD = 'password'
 
+const demoSiteFields = {
+  systemId: 'http://demo-hospital.example.org/fhir/sid/patient-id',
+  systemIdValue: 'demo-hospital',
+  mrnSystemId: 'http://demo-hospital.example.org/fhir/sid/mrn',
+  template: JSON.stringify(
+    { site: 'demo-hospital', description: 'Replace with real export / mapping template' },
+    null,
+    2
+  ),
+}
+
+const citySiteFields = {
+  systemId: 'http://city-medical.example.org/fhir/sid/patient-id',
+  systemIdValue: 'city-medical',
+  mrnSystemId: 'http://city-medical.example.org/fhir/sid/mrn',
+  template: JSON.stringify(
+    { site: 'city-medical', description: 'Replace with real export / mapping template' },
+    null,
+    2
+  ),
+}
+
 /**
- * Local-only sample data: health sites, canonical dev user, and patient requests for **every**
- * `requester` (so the dashboard is not empty when you log in as a non-dev account).
+ * Local-only sample data: health sites, canonical dev user (`admin`, for Admin UI), and patient
+ * requests for **every** `requester` (so the dashboard is not empty when you log in as a non-dev account).
+ * If there are no requesters yet, sample requests are attached to the dev user instead.
  *
  * Admins see all requests; requesters only see `user_id = theirs`, so we seed each requester.
  *
@@ -27,18 +50,28 @@ export default class extends BaseSeeder {
   async run() {
     const site = await HealthSite.updateOrCreate(
       { slug: 'demo-hospital' },
-      { name: 'Demo Hospital', slug: 'demo-hospital', baseUrl: null, isActive: true }
+      {
+        name: 'Demo Hospital',
+        slug: 'demo-hospital',
+        isActive: true,
+        ...demoSiteFields,
+      }
     )
 
     await HealthSite.updateOrCreate(
       { slug: 'city-medical' },
-      { name: 'City Medical Center', slug: 'city-medical', baseUrl: null, isActive: true }
+      {
+        name: 'City Medical Center',
+        slug: 'city-medical',
+        isActive: true,
+        ...citySiteFields,
+      }
     )
 
     const password = await hash.make(DEV_PASSWORD)
     const devUser = await User.updateOrCreate(
       { email: DEV_EMAIL },
-      { fullName: 'Dev Requester', password, role: 'requester' }
+      { fullName: 'Dev Admin', password, role: 'admin' }
     )
 
     const requesters = await User.query().where('role', 'requester')
@@ -133,7 +166,7 @@ export default class extends BaseSeeder {
 
     const emails = targets.map((u) => u.email).join(', ')
     logger.info(
-      `Dev seed OK — ${targets.length} requester(s): ${emails}. Example login: ${DEV_EMAIL} / ${DEV_PASSWORD}`
+      `Dev seed OK — ${targets.length} user(s) with seeded requests: ${emails}. Example login: ${DEV_EMAIL} / ${DEV_PASSWORD}`
     )
   }
 

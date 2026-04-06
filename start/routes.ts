@@ -40,5 +40,32 @@ router
     router
       .post('dashboard/patient-requests/:id/requeue', [controllers.PatientDataRequests, 'requeue'])
       .as('patient_data_requests.requeue')
+
+    router
+      .group(() => {
+        router.get('/', [controllers.AdminDashboard, 'index']).as('admin.dashboard')
+
+        router
+          .get('health-sites', [controllers.AdminHealthSites, 'index'])
+          .as('admin.health_sites.index')
+        router
+          .get('health-sites/create', [controllers.AdminHealthSites, 'create'])
+          .as('admin.health_sites.create')
+        router
+          .post('health-sites', [controllers.AdminHealthSites, 'store'])
+          .as('admin.health_sites.store')
+        router
+          .get('health-sites/:id/edit', [controllers.AdminHealthSites, 'edit'])
+          .as('admin.health_sites.edit')
+        router
+          .put('health-sites/:id', [controllers.AdminHealthSites, 'update'])
+          .as('admin.health_sites.update')
+
+        router.get('users', [controllers.AdminUsers, 'index']).as('admin.users.index')
+        router.get('users/:id/edit', [controllers.AdminUsers, 'edit']).as('admin.users.edit')
+        router.put('users/:id', [controllers.AdminUsers, 'update']).as('admin.users.update')
+      })
+      .prefix('admin')
+      .use(middleware.admin())
   })
   .use(middleware.auth())

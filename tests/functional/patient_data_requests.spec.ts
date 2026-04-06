@@ -51,8 +51,11 @@ test.group('Patient data requests (integration)', (group) => {
     const site = await HealthSite.create({
       name: 'Demo Hospital',
       slug: 'demo-hospital',
-      baseUrl: null,
       isActive: true,
+      systemId: 'http://test.example.org/sid/patient',
+      systemIdValue: 'demo-hospital',
+      mrnSystemId: 'http://test.example.org/sid/mrn',
+      template: '{}',
     })
     const batch = await DataRequestBatch.create({
       userId: user.id,

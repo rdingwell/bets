@@ -25,10 +25,19 @@ export class DataRequestBatchSchema extends BaseModel {
 }
 
 export class HealthSiteSchema extends BaseModel {
-  static $columns = ['baseUrl', 'createdAt', 'id', 'isActive', 'name', 'slug', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'id',
+    'isActive',
+    'mrnSystemId',
+    'name',
+    'slug',
+    'systemId',
+    'systemIdValue',
+    'template',
+    'updatedAt',
+  ] as const
   $columns = HealthSiteSchema.$columns
-  @column()
-  declare baseUrl: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
@@ -36,9 +45,17 @@ export class HealthSiteSchema extends BaseModel {
   @column()
   declare isActive: boolean
   @column()
+  declare mrnSystemId: string
+  @column()
   declare name: string
   @column()
   declare slug: string
+  @column()
+  declare systemId: string
+  @column()
+  declare systemIdValue: string
+  @column()
+  declare template: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

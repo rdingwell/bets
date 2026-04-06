@@ -72,6 +72,60 @@ const routes = {
     tokens: [{"old":"/dashboard/patient-requests/:id/requeue","type":0,"val":"dashboard","end":""},{"old":"/dashboard/patient-requests/:id/requeue","type":0,"val":"patient-requests","end":""},{"old":"/dashboard/patient-requests/:id/requeue","type":1,"val":"id","end":""},{"old":"/dashboard/patient-requests/:id/requeue","type":0,"val":"requeue","end":""}],
     types: placeholder as Registry['patient_data_requests.requeue']['types'],
   },
+  'admin.dashboard': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin',
+    tokens: [{"old":"/admin","type":0,"val":"admin","end":""}],
+    types: placeholder as Registry['admin.dashboard']['types'],
+  },
+  'admin.health_sites.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/health-sites',
+    tokens: [{"old":"/admin/health-sites","type":0,"val":"admin","end":""},{"old":"/admin/health-sites","type":0,"val":"health-sites","end":""}],
+    types: placeholder as Registry['admin.health_sites.index']['types'],
+  },
+  'admin.health_sites.create': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/health-sites/create',
+    tokens: [{"old":"/admin/health-sites/create","type":0,"val":"admin","end":""},{"old":"/admin/health-sites/create","type":0,"val":"health-sites","end":""},{"old":"/admin/health-sites/create","type":0,"val":"create","end":""}],
+    types: placeholder as Registry['admin.health_sites.create']['types'],
+  },
+  'admin.health_sites.store': {
+    methods: ["POST"],
+    pattern: '/admin/health-sites',
+    tokens: [{"old":"/admin/health-sites","type":0,"val":"admin","end":""},{"old":"/admin/health-sites","type":0,"val":"health-sites","end":""}],
+    types: placeholder as Registry['admin.health_sites.store']['types'],
+  },
+  'admin.health_sites.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/health-sites/:id/edit',
+    tokens: [{"old":"/admin/health-sites/:id/edit","type":0,"val":"admin","end":""},{"old":"/admin/health-sites/:id/edit","type":0,"val":"health-sites","end":""},{"old":"/admin/health-sites/:id/edit","type":1,"val":"id","end":""},{"old":"/admin/health-sites/:id/edit","type":0,"val":"edit","end":""}],
+    types: placeholder as Registry['admin.health_sites.edit']['types'],
+  },
+  'admin.health_sites.update': {
+    methods: ["PUT"],
+    pattern: '/admin/health-sites/:id',
+    tokens: [{"old":"/admin/health-sites/:id","type":0,"val":"admin","end":""},{"old":"/admin/health-sites/:id","type":0,"val":"health-sites","end":""},{"old":"/admin/health-sites/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.health_sites.update']['types'],
+  },
+  'admin.users.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/users',
+    tokens: [{"old":"/admin/users","type":0,"val":"admin","end":""},{"old":"/admin/users","type":0,"val":"users","end":""}],
+    types: placeholder as Registry['admin.users.index']['types'],
+  },
+  'admin.users.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/users/:id/edit',
+    tokens: [{"old":"/admin/users/:id/edit","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/edit","type":0,"val":"users","end":""},{"old":"/admin/users/:id/edit","type":1,"val":"id","end":""},{"old":"/admin/users/:id/edit","type":0,"val":"edit","end":""}],
+    types: placeholder as Registry['admin.users.edit']['types'],
+  },
+  'admin.users.update': {
+    methods: ["PUT"],
+    pattern: '/admin/users/:id',
+    tokens: [{"old":"/admin/users/:id","type":0,"val":"admin","end":""},{"old":"/admin/users/:id","type":0,"val":"users","end":""},{"old":"/admin/users/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.users.update']['types'],
+  },
 } as const satisfies Record<string, AdonisEndpoint>
 
 export { routes }
