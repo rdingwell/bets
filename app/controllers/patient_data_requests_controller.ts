@@ -14,6 +14,33 @@ import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import type { JsonValue } from '#types/json_value'
 
+/** SQLite / drivers may return JSON columns as strings; Inertia needs plain JSON. */
+function jsonValueForInertia(value: unknown): JsonValue | null {
+  if (value === null || value === undefined) {
+    return null
+  }
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value) as unknown
+      return parsed as JsonValue
+    } catch {
+      return null
+    }
+  }
+  if (typeof value === 'object') {
+    return value as JsonValue
+  }
+  return null
+}
+
+function healthSitePayload(r: PatientDataRequest) {
+  const site = r.healthSite
+  if (site) {
+    return { id: site.id, name: site.name, slug: site.slug }
+  }
+  return { id: r.healthSiteId, name: 'Unknown site', slug: 'unknown' }
+}
+
 function dispatchFetchJob(patientDataRequestId: number) {
   if (app.getEnvironment() === 'test') {
     return FetchPatientHealthData.dispatchSync({ patientDataRequestId })
@@ -55,10 +82,10 @@ export default class PatientDataRequestsController {
         periodEnd: r.periodEnd.toISODate(),
         errorMessage: r.errorMessage,
         resultReference: r.resultReference,
-        resultJson: r.resultJson,
+        resultJson: jsonValueForInertia(r.resultJson),
         fhirPatientResourceId: r.fhirPatientResourceId,
         createdAt: r.createdAt?.toISO() ?? '',
-        healthSite: { id: r.healthSite.id, name: r.healthSite.name, slug: r.healthSite.slug },
+        healthSite: healthSitePayload(r),
       })),
       filters: { status, sort, direction },
     })
@@ -85,15 +112,11 @@ export default class PatientDataRequestsController {
         periodEnd: patientRequest.periodEnd.toISODate(),
         errorMessage: patientRequest.errorMessage,
         resultReference: patientRequest.resultReference,
-        resultJson: (patientRequest.resultJson ?? null) as JsonValue | null,
+        resultJson: jsonValueForInertia(patientRequest.resultJson),
         fhirPatientResourceId: patientRequest.fhirPatientResourceId,
         bullmqJobId: patientRequest.bullmqJobId,
         createdAt: patientRequest.createdAt?.toISO() ?? '',
-        healthSite: {
-          id: patientRequest.healthSite.id,
-          name: patientRequest.healthSite.name,
-          slug: patientRequest.healthSite.slug,
-        },
+        healthSite: healthSitePayload(patientRequest),
         batch: { id: patientRequest.batch.id, source: patientRequest.batch.source },
       },
     })

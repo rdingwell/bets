@@ -1,6 +1,6 @@
 /** Maps API patient request rows to the shape expected by `hc/*` table + details. */
 
-import type { JsonValue } from '#types/json_value'
+import type { JsonValue } from '~/types/json_value'
 
 export type ApiPatientRequestRow = {
   id: number

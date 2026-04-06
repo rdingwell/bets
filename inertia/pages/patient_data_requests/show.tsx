@@ -1,6 +1,6 @@
 import { Form, Link } from '@adonisjs/inertia/react'
 import type { FC } from 'react'
-import type { JsonValue } from '#types/json_value'
+import type { JsonValue } from '~/types/json_value'
 
 type ShowProps = {
   request: {
