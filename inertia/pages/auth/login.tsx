@@ -1,6 +1,10 @@
 import { Form } from '@adonisjs/inertia/react'
+import { usePage } from '@inertiajs/react'
 
 export default function Login() {
+  const page = usePage()
+  const flash = page.props.flash as { error?: string; success?: string } | undefined
+
   return (
     <div className="form-container">
       <div>
@@ -9,6 +13,7 @@ export default function Login() {
       </div>
 
       <div>
+        {flash?.error ? <div className="alert alert-destructive mt-4">{flash.error}</div> : null}
         <Form route="session.store">
           {({ errors }) => (
             <>

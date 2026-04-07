@@ -20,7 +20,8 @@ createInertiaApp({
         const isFullBleed =
           name.startsWith('patient_data_requests/') ||
           name === 'patient_data_requests/dashboard' ||
-          name.startsWith('hc/')
+          name.startsWith('hc/') ||
+          name.startsWith('admin/')
         return isFullBleed ? page : <DefaultLayout>{page}</DefaultLayout>
       }
     )

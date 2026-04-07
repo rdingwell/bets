@@ -6,7 +6,10 @@ import type { Hash } from '@adonisjs/core/hash'
 
 export default class User extends compose(
   UserSchema,
-  withAuthFinder(() => hash.use() as Hash)
+  withAuthFinder(() => hash.use() as Hash, {
+    uids: ['email'],
+    passwordColumnName: 'password',
+  })
 ) {
   get initials() {
     const [first, last] = this.fullName ? this.fullName.split(' ') : this.email.split('@')

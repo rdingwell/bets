@@ -1,5 +1,6 @@
 import { Link } from '@adonisjs/inertia/react'
 import type { FC } from 'react'
+import AdminPage from '~/components/admin/AdminPage'
 
 type SiteRow = {
   id: number
@@ -14,69 +15,81 @@ type Props = { sites: SiteRow[] }
 
 const AdminHealthSitesIndex: FC<Props> = ({ sites }) => {
   return (
-    <div className="request-detail p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1>Health sites</h1>
-        <Link href="/admin/health-sites/create" className="button">
+    <AdminPage
+      title="Admin"
+      subtitle="Manage templates, health sites, and user access"
+      crumbs={
+        <div className="flex items-center gap-2">
+          <Link href="/admin" className="underline">
+            Admin
+          </Link>
+          <span>/</span>
+          <span>Health sites</span>
+        </div>
+      }
+      actions={
+        <Link
+          href="/admin/health-sites/create"
+          className="min-h-[3rem] px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-[15px] font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg shadow-blue-500/25 inline-flex items-center justify-center"
+        >
           Add site
         </Link>
-      </div>
-      <p className="muted mt-2">
-        <Link href="/admin" className="link">
-          Admin
-        </Link>
-        {' / '}
-        Health sites
-      </p>
-
-      <div className="table-wrap mt-6">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th className="whitespace-nowrap w-1">Actions</th>
-              <th>Name</th>
-              <th>Slug</th>
-              <th>Template</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sites.length === 0 ? (
+      }
+    >
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-700">
               <tr>
-                <td colSpan={5} className="muted">
-                  No health sites yet.
-                </td>
+                <th className="text-left font-semibold px-5 py-4 whitespace-nowrap w-1">Actions</th>
+                <th className="text-left font-semibold px-5 py-4">Name</th>
+                <th className="text-left font-semibold px-5 py-4">Slug</th>
+                <th className="text-left font-semibold px-5 py-4">Template</th>
+                <th className="text-left font-semibold px-5 py-4">Status</th>
               </tr>
-            ) : (
-              sites.map((s) => (
-                <tr key={s.id}>
-                  <td className="whitespace-nowrap align-middle">
-                    <Link
-                      href={`/admin/health-sites/${s.id}/edit`}
-                      className="button button--small"
-                    >
-                      Edit
-                    </Link>
-                  </td>
-                  <td>{s.name}</td>
-                  <td>
-                    <code className="text-sm">{s.slug}</code>
-                  </td>
-                  <td className="muted">{s.templateName}</td>
-                  <td>
-                    {s.isActive ? (
-                      <span className="badge badge--completed">Active</span>
-                    ) : (
-                      <span className="badge">Inactive</span>
-                    )}
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {sites.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-5 text-slate-500">
+                    No health sites yet.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                sites.map((s) => (
+                  <tr key={s.id} className="text-slate-800">
+                    <td className="px-5 py-4 whitespace-nowrap align-middle">
+                      <Link
+                        href={`/admin/health-sites/${s.id}/edit`}
+                        className="min-h-[2.5rem] px-4 py-2 bg-white border border-slate-200 rounded-xl text-[14px] font-medium hover:bg-slate-50 shadow-sm inline-flex items-center"
+                      >
+                        Edit
+                      </Link>
+                    </td>
+                    <td className="px-5 py-4">{s.name}</td>
+                    <td className="px-5 py-4">
+                      <code className="text-[13px] text-slate-700">{s.slug}</code>
+                    </td>
+                    <td className="px-5 py-4 text-slate-600">{s.templateName}</td>
+                    <td className="px-5 py-4">
+                      {s.isActive ? (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
+                          Active
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium">
+                          Inactive
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </AdminPage>
   )
 }
 

@@ -4,7 +4,6 @@ import PatientDataRequest from '#models/patient_data_request'
 import Template from '#models/template'
 import User from '#models/user'
 import type { PatientDataRequestResultJson } from '#types/patient_data_request_result'
-import hash from '@adonisjs/core/services/hash'
 import logger from '@adonisjs/core/services/logger'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { DateTime } from 'luxon'
@@ -72,10 +71,13 @@ export default class extends BaseSeeder {
       }
     )
 
-    const password = await hash.make(DEV_PASSWORD)
     const devUser = await User.updateOrCreate(
       { email: DEV_EMAIL },
-      { fullName: 'Dev Admin', password, role: 'admin' }
+      /**
+       * Pass the *plain* password. The `withAuthFinder` mixin hashes it via a
+       * before-save hook. Pre-hashing here will hash it twice and break login.
+       */
+      { fullName: 'Dev Admin', password: DEV_PASSWORD, role: 'admin' }
     )
 
     const requesters = await User.query().where('role', 'requester')
