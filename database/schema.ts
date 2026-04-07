@@ -25,19 +25,10 @@ export class DataRequestBatchSchema extends BaseModel {
 }
 
 export class HealthSiteSchema extends BaseModel {
-  static $columns = [
-    'createdAt',
-    'id',
-    'isActive',
-    'mrnSystemId',
-    'name',
-    'slug',
-    'systemId',
-    'systemIdValue',
-    'template',
-    'updatedAt',
-  ] as const
+  static $columns = ['configuration', 'createdAt', 'id', 'isActive', 'name', 'slug', 'templateId', 'updatedAt'] as const
   $columns = HealthSiteSchema.$columns
+  @column()
+  declare configuration: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
@@ -45,39 +36,17 @@ export class HealthSiteSchema extends BaseModel {
   @column()
   declare isActive: boolean
   @column()
-  declare mrnSystemId: string
-  @column()
   declare name: string
   @column()
   declare slug: string
   @column()
-  declare systemId: string
-  @column()
-  declare systemIdValue: string
-  @column()
-  declare template: string
+  declare templateId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
 
 export class PatientDataRequestSchema extends BaseModel {
-  static $columns = [
-    'batchId',
-    'bullmqJobId',
-    'createdAt',
-    'errorMessage',
-    'fhirPatientResourceId',
-    'healthSiteId',
-    'id',
-    'patientIdAtSite',
-    'periodEnd',
-    'periodStart',
-    'resultJson',
-    'resultReference',
-    'status',
-    'updatedAt',
-    'userId',
-  ] as const
+  static $columns = ['batchId', 'bullmqJobId', 'createdAt', 'errorMessage', 'fhirPatientResourceId', 'healthSiteId', 'id', 'patientIdAtSite', 'periodEnd', 'periodStart', 'resultJson', 'resultReference', 'status', 'updatedAt', 'userId'] as const
   $columns = PatientDataRequestSchema.$columns
   @column()
   declare batchId: number
@@ -111,16 +80,23 @@ export class PatientDataRequestSchema extends BaseModel {
   declare userId: number
 }
 
+export class TemplateSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'liquid', 'name', 'updatedAt'] as const
+  $columns = TemplateSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare liquid: string
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class UserSchema extends BaseModel {
-  static $columns = [
-    'createdAt',
-    'email',
-    'fullName',
-    'id',
-    'password',
-    'role',
-    'updatedAt',
-  ] as const
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'role', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

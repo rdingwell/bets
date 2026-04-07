@@ -30,6 +30,14 @@ export interface ApiDefinition {
       edit: typeof routes['admin.health_sites.edit']
       update: typeof routes['admin.health_sites.update']
     }
+    templates: {
+      index: typeof routes['admin.templates.index']
+      create: typeof routes['admin.templates.create']
+      store: typeof routes['admin.templates.store']
+      edit: typeof routes['admin.templates.edit']
+      update: typeof routes['admin.templates.update']
+      destroy: typeof routes['admin.templates.destroy']
+    }
     users: {
       index: typeof routes['admin.users.index']
       edit: typeof routes['admin.users.edit']

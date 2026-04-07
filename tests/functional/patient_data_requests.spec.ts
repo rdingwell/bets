@@ -52,10 +52,8 @@ test.group('Patient data requests (integration)', (group) => {
       name: 'Demo Hospital',
       slug: 'demo-hospital',
       isActive: true,
-      systemId: 'http://test.example.org/sid/patient',
-      systemIdValue: 'demo-hospital',
-      mrnSystemId: 'http://test.example.org/sid/mrn',
-      template: '{}',
+      templateId: 1,
+      configuration: '{}',
     })
     const batch = await DataRequestBatch.create({
       userId: user.id,

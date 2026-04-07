@@ -1,28 +1,69 @@
 import { Form, Link } from '@adonisjs/inertia/react'
+import JsonConfigurationEditor from '~/components/admin/JsonConfigurationEditor'
+import { formatJsonForEditor } from '~/lib/format_json_for_editor'
 import { slugFromHealthSiteName } from '~/lib/health_site_slug'
-import { useState, type FC } from 'react'
+import { useEffect, useState, type FC } from 'react'
+
+type TemplateOption = { id: number; name: string }
 
 type Site = {
   id: number
   name: string
   slug: string
-  systemId: string
-  systemIdValue: string
-  mrnSystemId: string
-  template: string
+  templateId: number
+  configuration: string
   isActive: boolean
 }
 
-type Props = { site: Site | null }
+type Props = {
+  site: Site | null
+  templates: TemplateOption[]
+}
 
-const AdminHealthSiteForm: FC<Props> = ({ site }) => {
+const AdminHealthSiteForm: FC<Props> = ({ site, templates }) => {
   const isEdit = site !== null
-  const action = isEdit
-    ? { url: `/admin/health-sites/${site.id}`, method: 'put' as const }
-    : { url: '/admin/health-sites', method: 'post' as const }
+  const action =
+    site !== null
+      ? { url: `/admin/health-sites/${site.id}`, method: 'put' as const }
+      : { url: '/admin/health-sites', method: 'post' as const }
+
+  const defaultTemplateId = templates[0]?.id ?? 0
 
   const [nameForSlugPreview, setNameForSlugPreview] = useState(site?.name ?? '')
+  const [configuration, setConfiguration] = useState(formatJsonForEditor(site?.configuration ?? '{}'))
   const slugPreview = slugFromHealthSiteName(nameForSlugPreview)
+
+  useEffect(() => {
+    setNameForSlugPreview(site?.name ?? '')
+    setConfiguration(formatJsonForEditor(site?.configuration ?? '{}'))
+  }, [site?.id, site?.name, site?.configuration])
+
+  if (templates.length === 0) {
+    return (
+      <div className="request-detail p-8">
+        <h1>{isEdit ? 'Edit health site' : 'New health site'}</h1>
+        <p className="muted mt-4">
+          Create at least one{' '}
+          <Link href="/admin/templates/create" className="link">
+            Liquid template
+          </Link>{' '}
+          before adding a health site.
+        </p>
+        <p className="mt-6">
+          <Link href="/admin/health-sites" className="link">
+            ← Health sites
+          </Link>
+        </p>
+      </div>
+    )
+  }
+
+  const selectedTemplateId =
+    site &&
+    site.templateId > 0 &&
+    templates.some((t) => t.id === site.templateId)
+      ? site.templateId
+      : defaultTemplateId
 
   return (
     <div className="request-detail p-8">
@@ -34,7 +75,7 @@ const AdminHealthSiteForm: FC<Props> = ({ site }) => {
       </p>
 
       <div className="form-container form-container--wide mt-8">
-        <Form action={action}>
+        <Form key={site?.id ?? 'new'} action={action}>
           {({ errors }) => (
             <>
               <div>
@@ -62,64 +103,50 @@ const AdminHealthSiteForm: FC<Props> = ({ site }) => {
                   aria-readonly="true"
                 />
                 <p className="muted text-sm mt-1">
-                  Updates as you type the name; this is what will be saved (unless another site already
-                  uses it—in that case a suffix like <code>-2</code> is added).{' '}
+                  Generated from the name when you save. A numeric suffix is added if the slug is taken.{' '}
                   {isEdit && site ? (
                     <>
-                      Saved slug right now: <code>{site.slug}</code>.
+                      Saved slug: <code>{site.slug}</code>.
                     </>
                   ) : null}
                 </p>
               </div>
               <div>
-                <label htmlFor="systemId">System ID</label>
-                <input
-                  id="systemId"
-                  name="systemId"
-                  type="text"
+                <label htmlFor="templateId">Template</label>
+                <select
+                  id="templateId"
+                  name="templateId"
                   required
-                  placeholder="e.g. FHIR identifier system URI"
-                  defaultValue={site?.systemId ?? ''}
-                  data-invalid={errors.systemId ? 'true' : undefined}
-                />
-                {errors.systemId && <div>{errors.systemId}</div>}
+                  defaultValue={String(selectedTemplateId)}
+                  data-invalid={errors.templateId ? 'true' : undefined}
+                >
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                {errors.templateId && <div>{errors.templateId}</div>}
+                <p className="muted text-sm mt-1">
+                  Liquid markup is edited under{' '}
+                  <Link href="/admin/templates" className="link">
+                    Admin → Templates
+                  </Link>
+                  .
+                </p>
               </div>
               <div>
-                <label htmlFor="systemIdValue">System ID value</label>
-                <input
-                  id="systemIdValue"
-                  name="systemIdValue"
-                  type="text"
-                  required
-                  defaultValue={site?.systemIdValue ?? ''}
-                  data-invalid={errors.systemIdValue ? 'true' : undefined}
-                />
-                {errors.systemIdValue && <div>{errors.systemIdValue}</div>}
-              </div>
-              <div>
-                <label htmlFor="mrnSystemId">MRN system ID</label>
-                <input
-                  id="mrnSystemId"
-                  name="mrnSystemId"
-                  type="text"
-                  required
-                  placeholder="e.g. MRN namespace / system URI"
-                  defaultValue={site?.mrnSystemId ?? ''}
-                  data-invalid={errors.mrnSystemId ? 'true' : undefined}
-                />
-                {errors.mrnSystemId && <div>{errors.mrnSystemId}</div>}
-              </div>
-              <div>
-                <label htmlFor="template">Template</label>
-                <textarea
-                  id="template"
-                  name="template"
-                  required
-                  rows={10}
-                  defaultValue={site?.template ?? ''}
-                  data-invalid={errors.template ? 'true' : undefined}
-                />
-                {errors.template && <div>{errors.template}</div>}
+                <label id="configuration-label">Configuration (JSON)</label>
+                <input type="hidden" name="configuration" value={configuration} />
+                <div className="mt-1" role="group" aria-labelledby="configuration-label">
+                  <JsonConfigurationEditor
+                    value={configuration}
+                    onChange={setConfiguration}
+                    invalid={Boolean(errors.configuration)}
+                  />
+                </div>
+                <p className="muted text-sm mt-1">Site-specific settings (identifiers, endpoints, flags, etc.).</p>
+                {errors.configuration && <div>{errors.configuration}</div>}
               </div>
               <div>
                 <label htmlFor="isActive">Active</label>

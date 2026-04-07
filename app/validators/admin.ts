@@ -1,15 +1,32 @@
 import vine from '@vinejs/vine'
 
-const siteIdString = () => vine.string().trim().minLength(1).maxLength(512)
+const liquidField = () => vine.string().trim().minLength(1).maxLength(65535)
+const jsonConfigurationField = () => vine.string().trim().maxLength(65535)
+
+export const adminTemplateStoreValidator = vine.compile(
+  vine.object({
+    name: vine
+      .string()
+      .trim()
+      .minLength(1)
+      .maxLength(255)
+      .unique({ table: 'templates', column: 'name' }),
+    liquid: liquidField(),
+  })
+)
+
+export const adminTemplateUpdateValidator = vine.compile(
+  vine.object({
+    name: vine.string().trim().minLength(1).maxLength(255),
+    liquid: liquidField(),
+  })
+)
 
 export const adminHealthSiteStoreValidator = vine.compile(
   vine.object({
     name: vine.string().trim().minLength(1).maxLength(255),
-    systemId: siteIdString(),
-    systemIdValue: siteIdString(),
-    mrnSystemId: siteIdString(),
-    template: vine.string().trim().minLength(1).maxLength(65535),
-    /** Form sends "0" | "1" from `<select name="isActive">`. */
+    templateId: vine.number({ strict: false }).positive().withoutDecimals(),
+    configuration: jsonConfigurationField(),
     isActive: vine.enum(['0', '1']).transform((v) => v === '1'),
   })
 )
@@ -17,10 +34,8 @@ export const adminHealthSiteStoreValidator = vine.compile(
 export const adminHealthSiteUpdateValidator = vine.compile(
   vine.object({
     name: vine.string().trim().minLength(1).maxLength(255),
-    systemId: siteIdString(),
-    systemIdValue: siteIdString(),
-    mrnSystemId: siteIdString(),
-    template: vine.string().trim().minLength(1).maxLength(65535),
+    templateId: vine.number({ strict: false }).positive().withoutDecimals(),
+    configuration: jsonConfigurationField(),
     isActive: vine.enum(['0', '1']).transform((v) => v === '1'),
   })
 )

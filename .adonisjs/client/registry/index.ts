@@ -108,6 +108,42 @@ const routes = {
     tokens: [{"old":"/admin/health-sites/:id","type":0,"val":"admin","end":""},{"old":"/admin/health-sites/:id","type":0,"val":"health-sites","end":""},{"old":"/admin/health-sites/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['admin.health_sites.update']['types'],
   },
+  'admin.templates.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/templates',
+    tokens: [{"old":"/admin/templates","type":0,"val":"admin","end":""},{"old":"/admin/templates","type":0,"val":"templates","end":""}],
+    types: placeholder as Registry['admin.templates.index']['types'],
+  },
+  'admin.templates.create': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/templates/create',
+    tokens: [{"old":"/admin/templates/create","type":0,"val":"admin","end":""},{"old":"/admin/templates/create","type":0,"val":"templates","end":""},{"old":"/admin/templates/create","type":0,"val":"create","end":""}],
+    types: placeholder as Registry['admin.templates.create']['types'],
+  },
+  'admin.templates.store': {
+    methods: ["POST"],
+    pattern: '/admin/templates',
+    tokens: [{"old":"/admin/templates","type":0,"val":"admin","end":""},{"old":"/admin/templates","type":0,"val":"templates","end":""}],
+    types: placeholder as Registry['admin.templates.store']['types'],
+  },
+  'admin.templates.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/templates/:id/edit',
+    tokens: [{"old":"/admin/templates/:id/edit","type":0,"val":"admin","end":""},{"old":"/admin/templates/:id/edit","type":0,"val":"templates","end":""},{"old":"/admin/templates/:id/edit","type":1,"val":"id","end":""},{"old":"/admin/templates/:id/edit","type":0,"val":"edit","end":""}],
+    types: placeholder as Registry['admin.templates.edit']['types'],
+  },
+  'admin.templates.update': {
+    methods: ["PUT"],
+    pattern: '/admin/templates/:id',
+    tokens: [{"old":"/admin/templates/:id","type":0,"val":"admin","end":""},{"old":"/admin/templates/:id","type":0,"val":"templates","end":""},{"old":"/admin/templates/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.templates.update']['types'],
+  },
+  'admin.templates.destroy': {
+    methods: ["DELETE"],
+    pattern: '/admin/templates/:id',
+    tokens: [{"old":"/admin/templates/:id","type":0,"val":"admin","end":""},{"old":"/admin/templates/:id","type":0,"val":"templates","end":""},{"old":"/admin/templates/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.templates.destroy']['types'],
+  },
   'admin.users.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/users',

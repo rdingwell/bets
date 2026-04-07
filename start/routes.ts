@@ -61,6 +61,21 @@ router
           .put('health-sites/:id', [controllers.AdminHealthSites, 'update'])
           .as('admin.health_sites.update')
 
+        router.get('templates', [controllers.AdminTemplates, 'index']).as('admin.templates.index')
+        router
+          .get('templates/create', [controllers.AdminTemplates, 'create'])
+          .as('admin.templates.create')
+        router.post('templates', [controllers.AdminTemplates, 'store']).as('admin.templates.store')
+        router
+          .get('templates/:id/edit', [controllers.AdminTemplates, 'edit'])
+          .as('admin.templates.edit')
+        router
+          .put('templates/:id', [controllers.AdminTemplates, 'update'])
+          .as('admin.templates.update')
+        router
+          .delete('templates/:id', [controllers.AdminTemplates, 'destroy'])
+          .as('admin.templates.destroy')
+
         router.get('users', [controllers.AdminUsers, 'index']).as('admin.users.index')
         router.get('users/:id/edit', [controllers.AdminUsers, 'edit']).as('admin.users.edit')
         router.put('users/:id', [controllers.AdminUsers, 'update']).as('admin.users.update')

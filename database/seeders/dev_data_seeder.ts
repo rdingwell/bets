@@ -1,6 +1,7 @@
 import DataRequestBatch from '#models/data_request_batch'
 import HealthSite from '#models/health_site'
 import PatientDataRequest from '#models/patient_data_request'
+import Template from '#models/template'
 import User from '#models/user'
 import type { PatientDataRequestResultJson } from '#types/patient_data_request_result'
 import hash from '@adonisjs/core/services/hash'
@@ -12,30 +13,14 @@ const DEV_SOURCE = 'dev_seed'
 const DEV_EMAIL = 'dev@example.com'
 const DEV_PASSWORD = 'password'
 
-const demoSiteFields = {
-  systemId: 'http://demo-hospital.example.org/fhir/sid/patient-id',
-  systemIdValue: 'demo-hospital',
-  mrnSystemId: 'http://demo-hospital.example.org/fhir/sid/mrn',
-  template: JSON.stringify(
-    { site: 'demo-hospital', description: 'Replace with real export / mapping template' },
-    null,
-    2
-  ),
-}
+const DEMO_LIQUID = `{% comment %} Demo Hospital export {% endcomment %}
+{{ patient_id | default: "unknown" }}`
 
-const citySiteFields = {
-  systemId: 'http://city-medical.example.org/fhir/sid/patient-id',
-  systemIdValue: 'city-medical',
-  mrnSystemId: 'http://city-medical.example.org/fhir/sid/mrn',
-  template: JSON.stringify(
-    { site: 'city-medical', description: 'Replace with real export / mapping template' },
-    null,
-    2
-  ),
-}
+const CITY_LIQUID = `{% comment %} City Medical export {% endcomment %}
+{{ site_slug }} — batch ready`
 
 /**
- * Local-only sample data: health sites, canonical dev user (`admin`, for Admin UI), and patient
+ * Local-only sample data: templates, health sites, canonical dev user (`admin`), and patient
  * requests for **every** `requester` (so the dashboard is not empty when you log in as a non-dev account).
  * If there are no requesters yet, sample requests are attached to the dev user instead.
  *
@@ -48,13 +33,27 @@ export default class extends BaseSeeder {
   static environment = ['development']
 
   async run() {
+    const demoTemplate = await Template.updateOrCreate(
+      { name: 'Demo Hospital export' },
+      { name: 'Demo Hospital export', liquid: DEMO_LIQUID }
+    )
+    const cityTemplate = await Template.updateOrCreate(
+      { name: 'City Medical export' },
+      { name: 'City Medical export', liquid: CITY_LIQUID }
+    )
+
     const site = await HealthSite.updateOrCreate(
       { slug: 'demo-hospital' },
       {
         name: 'Demo Hospital',
         slug: 'demo-hospital',
         isActive: true,
-        ...demoSiteFields,
+        templateId: demoTemplate.id,
+        configuration: JSON.stringify(
+          { site: 'demo-hospital', description: 'Demo FHIR / integration settings' },
+          null,
+          2
+        ),
       }
     )
 
@@ -64,7 +63,12 @@ export default class extends BaseSeeder {
         name: 'City Medical Center',
         slug: 'city-medical',
         isActive: true,
-        ...citySiteFields,
+        templateId: cityTemplate.id,
+        configuration: JSON.stringify(
+          { site: 'city-medical', description: 'City Medical integration settings' },
+          null,
+          2
+        ),
       }
     )
 
