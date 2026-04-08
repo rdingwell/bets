@@ -29,25 +29,18 @@ export type HcPatientRequestRow = {
   status: 'pending' | 'processing' | 'completed' | 'failed'
   recordCount: number | null
   details: {
-    encounters: string | number
-    observations: string | number
-    medications: string | number
-    procedures: string | number
+    countsByResourceType: { resourceType: string; count: number }[]
     downloadUrl?: string | null
   } | null
   error: {
     code: string
     message: string
     timestamp: string
+    stack?: string
     retryable: boolean
   } | null
   /** Numeric DB id for router actions (not shown in UI). */
   _dbId: number
-}
-
-function formatResourceCount(value: unknown): string | number {
-  if (typeof value === 'number') return value
-  return '—'
 }
 
 function buildCompletedDetails(
@@ -55,25 +48,23 @@ function buildCompletedDetails(
 ): NonNullable<HcPatientRequestRow['details']> {
   const rj =
     req.resultJson !== null && typeof req.resultJson === 'object' && !Array.isArray(req.resultJson)
-      ? (req.resultJson as { resourceCounts?: Record<string, unknown> })
+      ? (req.resultJson as { countsByResourceType?: Record<string, unknown> })
       : null
-  const rc = rj?.resourceCounts
-  if (rc) {
-    return {
-      encounters: formatResourceCount(rc.encounters),
-      observations: formatResourceCount(rc.observations),
-      medications: formatResourceCount(rc.medications),
-      procedures: formatResourceCount(rc.procedures),
-      downloadUrl: req.resultReference,
+
+  const raw = rj?.countsByResourceType
+  const counts: { resourceType: string; count: number }[] = []
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [k, v] of Object.entries(raw)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        counts.push({ resourceType: k, count: v })
+      }
     }
   }
-  return {
-    encounters: '—',
-    observations: '—',
-    medications: '—',
-    procedures: '—',
-    downloadUrl: req.resultReference,
-  }
+
+  // Required: alphabetical order by resourceType
+  counts.sort((a, b) => a.resourceType.localeCompare(b.resourceType))
+
+  return { countsByResourceType: counts, downloadUrl: req.resultReference }
 }
 
 function mapStatus(s: string): HcPatientRequestRow['status'] {
@@ -91,19 +82,32 @@ export function mapApiPatientRequestToHc(
   /** ISO string so `useRequestSorting` / `Date` sorting is reliable; RequestRow formats for display. */
   const requestedAt = req.createdAt || ''
 
+  const rj =
+    req.resultJson !== null && typeof req.resultJson === 'object' && !Array.isArray(req.resultJson)
+      ? (req.resultJson as { totalCount?: unknown; error?: any })
+      : null
+
+  const totalCount = rj?.totalCount
+
   const details = status === 'completed' ? buildCompletedDetails(req) : null
+
+  const structuredError = rj?.error && typeof rj.error === 'object' ? (rj.error as any) : null
 
   const error =
     status === 'failed'
       ? {
-          code: 'FAILED',
-          message: req.errorMessage || 'Unknown error',
-          timestamp: '',
+          code: typeof structuredError?.code === 'string' ? structuredError.code : 'FAILED',
+          message:
+            typeof structuredError?.message === 'string'
+              ? structuredError.message
+              : req.errorMessage || 'Unknown error',
+          timestamp: typeof structuredError?.timestamp === 'string' ? structuredError.timestamp : '',
+          stack: typeof structuredError?.stack === 'string' ? structuredError.stack : undefined,
           retryable: canRequeue,
         }
       : null
 
-  const recordCount = status === 'completed' ? 1 : null
+  const recordCount = status === 'completed' ? (typeof totalCount === 'number' ? totalCount : 0) : null
 
   return {
     id: `REQ-${String(req.id).padStart(6, '0')}`,

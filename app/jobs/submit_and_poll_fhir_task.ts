@@ -7,6 +7,7 @@ import app from '@adonisjs/core/services/app'
 import type { FhirClientConfig } from '#lib/fhir'
 import type { PollingConfig } from '#config/fhir'
 import { processCompletedTaskOutputs } from '#lib/task_output_processor'
+import { DateTime } from 'luxon'
 
 export type SubmitAndPollFhirTaskPayload = {
   patientDataRequestId: number
@@ -158,6 +159,14 @@ export default class SubmitAndPollFhirTask extends Job {
       } catch (e) {
         req.status = 'failed'
         req.errorMessage = e instanceof Error ? e.message : 'Failed processing completed Task outputs'
+        req.resultJson = {
+          error: {
+            code: 'PROCESSING_ERROR',
+            message: req.errorMessage,
+            timestamp: DateTime.utc().toISO(),
+            stack: e instanceof Error ? e.stack : undefined,
+          },
+        }
         await req.save()
         throw e
       }
@@ -166,6 +175,13 @@ export default class SubmitAndPollFhirTask extends Job {
     if (status === 'failed') {
       req.status = 'failed'
       req.errorMessage = task?.statusReason?.text ?? 'Task failed'
+      req.resultJson = {
+        error: {
+          code: 'TASK_FAILED',
+          message: req.errorMessage,
+          timestamp: DateTime.utc().toISO(),
+        },
+      }
       await req.save()
       return
     }
@@ -175,6 +191,13 @@ export default class SubmitAndPollFhirTask extends Job {
     if (attempt > polling.maxAttempts) {
       req.status = 'failed'
       req.errorMessage = 'Timed out waiting for Task completion'
+      req.resultJson = {
+        error: {
+          code: 'TIMEOUT',
+          message: req.errorMessage,
+          timestamp: DateTime.utc().toISO(),
+        },
+      }
       await req.save()
       return
     }

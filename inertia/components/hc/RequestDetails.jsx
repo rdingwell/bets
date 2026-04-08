@@ -10,24 +10,21 @@ const RequestDetails = ({ request, onDownloadData, onRetryRequest, canRetry }) =
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-base font-semibold text-slate-900 mb-4">Retrieved Data Summary</h3>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-                <div className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200">
-                  <div className="text-xs font-medium text-slate-600 mb-1">Encounters</div>
-                  <div className="text-2xl font-bold text-slate-900">{request.details.encounters}</div>
+              {Array.isArray(request.details.countsByResourceType) && request.details.countsByResourceType.length > 0 ? (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+                  {request.details.countsByResourceType.map((row) => (
+                    <div
+                      key={row.resourceType}
+                      className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200"
+                    >
+                      <div className="text-xs font-medium text-slate-600 mb-1">{row.resourceType}</div>
+                      <div className="text-2xl font-bold text-slate-900">{row.count}</div>
+                    </div>
+                  ))}
                 </div>
-                <div className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200">
-                  <div className="text-xs font-medium text-slate-600 mb-1">Observations</div>
-                  <div className="text-2xl font-bold text-slate-900">{request.details.observations}</div>
-                </div>
-                <div className="bg-white rounded-lg p-4 border border-slate-200">
-                  <div className="text-xs font-medium text-slate-600 mb-1">Medications</div>
-                  <div className="text-2xl font-bold text-slate-900">{request.details.medications}</div>
-                </div>
-                <div className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200">
-                  <div className="text-xs font-medium text-slate-600 mb-1">Procedures</div>
-                  <div className="text-2xl font-bold text-slate-900">{request.details.procedures}</div>
-                </div>
-              </div>
+              ) : (
+                <div className="text-sm text-slate-600">No resource counts available.</div>
+              )}
             </div>
             <button
               type="button"
@@ -76,6 +73,14 @@ const RequestDetails = ({ request, onDownloadData, onRetryRequest, canRetry }) =
                 </div>
                 <p className="text-sm text-red-800 mb-2">{request.error.message}</p>
                 <p className="text-xs text-red-600">Failed at: {request.error.timestamp}</p>
+                {request.error.stack ? (
+                  <details className="mt-3">
+                    <summary className="text-xs text-red-700 underline cursor-pointer">Stacktrace</summary>
+                    <pre className="mt-2 text-xs whitespace-pre-wrap text-red-900 bg-red-100/60 border border-red-200 rounded-lg p-3 overflow-x-auto">
+                      {request.error.stack}
+                    </pre>
+                  </details>
+                ) : null}
               </div>
             </div>
           </div>

@@ -86,18 +86,30 @@ export default class extends BaseSeeder {
     const periodStart = DateTime.fromISO('2024-01-01')
     const periodEnd = DateTime.fromISO('2024-03-31')
 
-    const completedJson: PatientDataRequestResultJson = {
+    const completedJson: PatientDataRequestResultJson & {
+      totalCount?: number
+      countsByResourceType?: Record<string, number>
+    } = {
       stub: true,
       patientIdAtSite: 'PT-DEV-001',
       period: {
         start: periodStart.toISODate() ?? undefined,
         end: periodEnd.toISODate() ?? undefined,
       },
+      // Legacy UI still reads these in some places.
       resourceCounts: {
         encounters: 12,
         observations: 45,
         medications: 15,
         procedures: 6,
+      },
+      // New dynamic UI uses these.
+      totalCount: 12 + 45 + 15 + 6,
+      countsByResourceType: {
+        Encounter: 12,
+        Observation: 45,
+        MedicationRequest: 15,
+        Procedure: 6,
       },
     }
 
