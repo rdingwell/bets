@@ -1,8 +1,9 @@
 import { type FC, useMemo } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
-import { refLabel } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import ResourceLink from '../components/ResourceLink'
+import Highlight from '../components/Highlight'
 
 type Props = {
   immunizations: any[]
@@ -52,11 +53,17 @@ const ImmunizationPanel: FC<Props> = ({ immunizations, onRaw }) => {
             const reasons = Array.isArray(i?.reasonCode) ? i.reasonCode : []
 
             return (
-              <div key={id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+              <div
+                key={id}
+                id={`resource-Immunization-${id}`}
+                className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm"
+              >
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{title(i)}</div>
+                      <div className="text-base font-bold text-slate-900">
+                        <Highlight text={title(i)} />
+                      </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {status !== '—' ? <Badge tone={statusTone(status)}>{status}</Badge> : null}
                         {i?.primarySource === true ? <Badge tone="slate">Primary source</Badge> : null}
@@ -77,16 +84,12 @@ const ImmunizationPanel: FC<Props> = ({ immunizations, onRaw }) => {
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Occurrence</div>
                       <div className="text-slate-800 mt-1">{occurrenceText(i)}</div>
                     </div>
-                    {refLabel(i?.patient) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Patient</div>
-                        <div className="text-slate-800 mt-1">{refLabel(i.patient)}</div>
-                      </div>
-                    ) : null}
-                    {refLabel(i?.encounter) !== '—' ? (
+                    {i?.encounter?.reference || i?.encounter?.display ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
-                        <div className="text-slate-800 mt-1">{refLabel(i.encounter)}</div>
+                        <div className="text-slate-800 mt-1">
+                          <ResourceLink reference={i.encounter} />
+                        </div>
                       </div>
                     ) : null}
                     {typeof i?.lotNumber === 'string' && i.lotNumber ? (

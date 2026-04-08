@@ -1,7 +1,10 @@
 import { type FC, useMemo, useState } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
+import { periodText, refLabel } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import ResourceLink from '../components/ResourceLink'
+import Highlight from '../components/Highlight'
 
 type Props = {
   conditions: any[]
@@ -10,24 +13,6 @@ type Props = {
 
 function conditionTitle(c: any): string {
   return fhirStringish(c?.code) || 'Condition'
-}
-
-function refLabel(ref: any): string {
-  if (!ref || typeof ref !== 'object') return '—'
-  if (typeof ref.display === 'string' && ref.display.trim()) return ref.display.trim()
-  if (typeof ref.reference === 'string' && ref.reference) return ref.reference
-  return '—'
-}
-
-function periodText(p: any): string {
-  const start = p?.start
-  const end = p?.end
-  const s = typeof start === 'string' ? start : ''
-  const e = typeof end === 'string' ? end : ''
-  if (s && e) return `${s} → ${e}`
-  if (s) return s
-  if (e) return e
-  return '—'
 }
 
 /** FHIR choice types onset[x] / abatement[x] */
@@ -161,18 +146,20 @@ const ConditionsPanel: FC<Props> = ({ conditions, onRaw }) => {
             const abatement = choiceOnsetOrAbatement(c, 'abatement')
             const recorded =
               typeof c?.recordedDate === 'string' && c.recordedDate ? c.recordedDate : '—'
-            const encounter = refLabel(c?.encounter)
             const notes = noteTexts(c)
 
             return (
               <div
                 key={id}
+                id={`resource-Condition-${id}`}
                 className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm"
               >
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{conditionTitle(c)}</div>
+                      <div className="text-base font-bold text-slate-900">
+                        <Highlight text={conditionTitle(c)} />
+                      </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {clinical !== '—' ? (
                           <Badge tone={clinicalTone(clinical)}>{clinical}</Badge>
@@ -207,10 +194,12 @@ const ConditionsPanel: FC<Props> = ({ conditions, onRaw }) => {
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Recorded</div>
                       <div className="text-slate-800 mt-1">{recorded}</div>
                     </div>
-                    {encounter !== '—' ? (
+                    {refLabel(c?.encounter) !== '—' ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
-                        <div className="text-slate-800 mt-1">{encounter}</div>
+                        <div className="text-slate-800 mt-1">
+                          <ResourceLink reference={c?.encounter} />
+                        </div>
                       </div>
                     ) : null}
                   </div>

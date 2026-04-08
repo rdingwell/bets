@@ -1,8 +1,10 @@
 import { type FC, useMemo } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
-import { dosageSummary, medicationLabel, refLabel } from '../lib/fhir_resource_helpers'
+import { dosageSummary, medicationLabel } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import ResourceLink from '../components/ResourceLink'
+import Highlight from '../components/Highlight'
 
 type Props = {
   medicationRequests: any[]
@@ -47,11 +49,17 @@ const MedicationRequestPanel: FC<Props> = ({ medicationRequests, onRaw }) => {
             const priority = fhirStringish(m?.priority)
 
             return (
-              <div key={id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+              <div
+                key={id}
+                id={`resource-MedicationRequest-${id}`}
+                className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm"
+              >
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{medicationLabel(m)}</div>
+                      <div className="text-base font-bold text-slate-900">
+                        <Highlight text={medicationLabel(m)} />
+                      </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {status !== '—' ? <Badge tone={statusTone(status)}>{status}</Badge> : null}
                         {intent !== '—' ? <Badge tone="slate">{intent}</Badge> : null}
@@ -79,16 +87,12 @@ const MedicationRequestPanel: FC<Props> = ({ medicationRequests, onRaw }) => {
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosage</div>
                       <div className="text-slate-800 mt-1">{dosageSummary(m)}</div>
                     </div>
-                    {refLabel(m?.subject) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Subject</div>
-                        <div className="text-slate-800 mt-1">{refLabel(m.subject)}</div>
-                      </div>
-                    ) : null}
-                    {refLabel(m?.encounter) !== '—' ? (
+                    {m?.encounter?.reference || m?.encounter?.display ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
-                        <div className="text-slate-800 mt-1">{refLabel(m.encounter)}</div>
+                        <div className="text-slate-800 mt-1">
+                          <ResourceLink reference={m.encounter} />
+                        </div>
                       </div>
                     ) : null}
                   </div>

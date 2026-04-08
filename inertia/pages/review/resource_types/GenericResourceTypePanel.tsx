@@ -1,6 +1,8 @@
-import { type FC, useMemo, useState } from 'react'
+import { type FC, useMemo, useState, useCallback } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
+import { useAutoExpand } from '../lib/use_auto_expand'
 import ResourceTypeSection from './ResourceTypeSection'
+import Highlight from '../components/Highlight'
 
 type Props = {
   resourceType: string
@@ -21,10 +23,15 @@ function displayText(r: any): string {
   return parts.find((p) => p) || '—'
 }
 
+const SLOT = 10
+
 const GenericResourceTypePanel: FC<Props> = ({ resourceType, resources, onRaw }) => {
   const [expanded, setExpanded] = useState(false)
+  const setExpandedCb = useCallback((v: boolean) => setExpanded(v), [])
 
   const list = useMemo(() => resources ?? [], [resources])
+
+  useAutoExpand(list, SLOT, expanded, setExpandedCb)
 
   return (
     <ResourceTypeSection
@@ -32,23 +39,25 @@ const GenericResourceTypePanel: FC<Props> = ({ resourceType, resources, onRaw })
       subtitle="Generic view (no specialized renderer yet)."
       count={list.length}
       right={
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="min-h-[3rem] px-5 py-3 bg-white border border-slate-200/90 rounded-xl text-[15px] font-medium hover:bg-slate-50 transition-colors duration-200 inline-flex items-center gap-2.5 shadow-sm"
-        >
-          {expanded ? 'Show less' : 'Show more'}
-        </button>
+        list.length > SLOT ? (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="min-h-[3rem] px-5 py-3 bg-white border border-slate-200/90 rounded-xl text-[15px] font-medium hover:bg-slate-50 transition-colors duration-200 inline-flex items-center gap-2.5 shadow-sm"
+          >
+            {expanded ? 'Show less' : 'Show more'}
+          </button>
+        ) : null
       }
     >
       {list.length === 0 ? <div className="text-sm text-slate-600">None found.</div> : null}
 
       {list.length > 0 ? (
         <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 overflow-hidden bg-white">
-          {list.slice(0, expanded ? 30 : 10).map((r, idx) => (
-            <div key={r?.id ?? `${idx}`} className="px-5 sm:px-8 py-4 flex items-start justify-between gap-4">
+          {list.slice(0, expanded ? 60 : SLOT).map((r, idx) => (
+            <div key={r?.id ?? `${idx}`} id={r?.id ? `resource-${resourceType}-${r.id}` : undefined} className="px-5 sm:px-8 py-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-900 truncate">{displayText(r)}</div>
+                <div className="text-sm font-semibold text-slate-900 truncate"><Highlight text={displayText(r)} /></div>
                 <div className="text-sm text-slate-600 mt-1 font-mono truncate">{r?.id ? String(r.id) : '—'}</div>
               </div>
               <button

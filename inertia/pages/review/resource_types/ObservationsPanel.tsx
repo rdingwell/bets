@@ -1,6 +1,11 @@
-import { type FC, useMemo, useState } from 'react'
+import { type FC, useEffect, useMemo, useState } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
+import { periodText } from '../lib/fhir_resource_helpers'
+import { useResourceNav } from '../lib/resource_index_context'
 import ResourceTypeSection from './ResourceTypeSection'
+import Badge from '../components/Badge'
+import Highlight from '../components/Highlight'
+import ResourceLink from '../components/ResourceLink'
 
 type Props = {
   observations: any[]
@@ -8,24 +13,12 @@ type Props = {
 }
 
 type BucketKey = 'vitals' | 'labs' | 'imaging' | 'other'
+type Tone = 'slate' | 'emerald' | 'amber' | 'red' | 'blue'
 
-/** LOINC codes commonly used for vital signs (when Observation.category is missing). */
 const VITAL_LOINC_CODES = new Set([
-  '85354-9',
-  '8480-6',
-  '8462-4',
-  '8867-4',
-  '8310-5',
-  '8302-2',
-  '29463-7',
-  '39156-5',
-  '59576-9',
-  '8289-1',
-  '9843-4',
-  '2708-6',
-  '59408-5',
-  '9279-1',
-  '72514-3',
+  '85354-9', '8480-6', '8462-4', '8867-4', '8310-5', '8302-2',
+  '29463-7', '39156-5', '59576-9', '8289-1', '9843-4', '2708-6',
+  '59408-5', '9279-1', '72514-3',
 ])
 
 function firstCodings(o: any): { system?: string; code?: string }[] {
@@ -49,20 +42,16 @@ function categoryOf(o: any): BucketKey {
       if (code === 'imaging') return 'imaging'
     }
   }
-
-  // Fallback when category is absent: infer from observation code (LOINC, etc.)
   const codings = firstCodings(o)
   for (const { system, code } of codings) {
     const sys = (system ?? '').toLowerCase()
     if (sys.includes('loinc') && code && VITAL_LOINC_CODES.has(code)) return 'vitals'
     if (sys.includes('loinc') && code) return 'labs'
   }
-
   const label = (fhirStringish(o?.code) + ' ' + JSON.stringify(o?.code ?? '')).toLowerCase()
   if (/\b(ct|mri|xr|x-ray|ultrasound|echo|mammogram|imaging|radiology)\b/.test(label)) {
     return 'imaging'
   }
-
   return 'other'
 }
 
@@ -73,51 +62,325 @@ function asMillis(s: any): number {
 }
 
 function whenText(o: any): string {
-  const v = o?.effectiveDateTime || o?.issued
-  return typeof v === 'string' && v ? v : '—'
+  if (typeof o?.effectiveDateTime === 'string' && o.effectiveDateTime) return o.effectiveDateTime
+  if (o?.effectivePeriod) return periodText(o.effectivePeriod)
+  if (typeof o?.effectiveInstant === 'string' && o.effectiveInstant) return o.effectiveInstant
+  if (typeof o?.issued === 'string' && o.issued) return o.issued
+  return '—'
 }
 
 function codeLabel(o: any): string {
   return fhirStringish(o?.code) || '—'
 }
 
+// --- value[x] -----------------------------------------------------------
+
+function quantityText(q: any): string {
+  if (!q) return ''
+  const v = q.value
+  const u = q.unit || q.code || ''
+  if (typeof v === 'number' || typeof v === 'string') return `${v}${u ? ` ${u}` : ''}`
+  return ''
+}
+
+function rangeText(r: any): string {
+  if (!r) return ''
+  const lo = quantityText(r.low)
+  const hi = quantityText(r.high)
+  if (lo && hi) return `${lo} – ${hi}`
+  if (lo) return `≥ ${lo}`
+  if (hi) return `≤ ${hi}`
+  return ''
+}
+
+function ratioText(r: any): string {
+  if (!r) return ''
+  const n = quantityText(r.numerator)
+  const d = quantityText(r.denominator)
+  if (n && d) return `${n} / ${d}`
+  return n || d || ''
+}
+
 function valueText(o: any): string {
   if (o?.valueQuantity) {
-    const v = o.valueQuantity.value
-    const u = o.valueQuantity.unit || o.valueQuantity.code || ''
-    if (typeof v === 'number' || typeof v === 'string') return `${v}${u ? ` ${u}` : ''}`
+    const t = quantityText(o.valueQuantity)
+    if (t) return t
   }
   if (typeof o?.valueString === 'string') return o.valueString
-  if (o?.valueCodeableConcept) return fhirStringish(o.valueCodeableConcept) || '—'
+  if (o?.valueCodeableConcept) {
+    const t = fhirStringish(o.valueCodeableConcept)
+    if (t) return t
+  }
+  if (typeof o?.valueBoolean === 'boolean') return o.valueBoolean ? 'True' : 'False'
+  if (typeof o?.valueInteger === 'number') return String(o.valueInteger)
+  if (o?.valueRange) {
+    const t = rangeText(o.valueRange)
+    if (t) return t
+  }
+  if (o?.valueRatio) {
+    const t = ratioText(o.valueRatio)
+    if (t) return t
+  }
+  if (typeof o?.valueDateTime === 'string') return o.valueDateTime
+  if (typeof o?.valueTime === 'string') return o.valueTime
+  if (o?.valuePeriod) return periodText(o.valuePeriod)
+  if (o?.valueSampledData) return '(sampled data)'
+
+  if (o?.dataAbsentReason) {
+    const dar = fhirStringish(o.dataAbsentReason)
+    return dar ? `No value: ${dar}` : '—'
+  }
   return '—'
 }
 
+// --- interpretation ------------------------------------------------------
+
+const INTERP_TONES: Record<string, Tone> = {
+  H: 'red', HH: 'red', HU: 'red',
+  L: 'blue', LL: 'blue', LU: 'blue',
+  A: 'amber', AA: 'amber',
+  N: 'emerald',
+  I: 'slate', IE: 'slate', IND: 'slate',
+  S: 'emerald', R: 'red', MS: 'amber', VS: 'red',
+}
+
+const INTERP_LABELS: Record<string, string> = {
+  H: 'High', HH: 'Critical high', HU: 'Sig. high',
+  L: 'Low', LL: 'Critical low', LU: 'Sig. low',
+  A: 'Abnormal', AA: 'Critical abnormal',
+  N: 'Normal',
+  I: 'Intermediate', IE: 'Insufficient', IND: 'Indeterminate',
+  S: 'Susceptible', R: 'Resistant', MS: 'Mod. susceptible', VS: 'Very susceptible',
+}
+
+function interpretationBadges(o: any): { code: string; label: string; tone: Tone }[] {
+  const interps = Array.isArray(o?.interpretation) ? o.interpretation : []
+  const badges: { code: string; label: string; tone: Tone }[] = []
+  for (const interp of interps) {
+    const codings = Array.isArray(interp?.coding) ? interp.coding : []
+    for (const coding of codings) {
+      const code = typeof coding?.code === 'string' ? coding.code : ''
+      const display = typeof coding?.display === 'string' ? coding.display : ''
+      if (code || display) {
+        badges.push({
+          code,
+          label: INTERP_LABELS[code] || display || code,
+          tone: INTERP_TONES[code] || 'slate',
+        })
+      }
+    }
+    if (codings.length === 0) {
+      const t = fhirStringish(interp)
+      if (t) badges.push({ code: t, label: t, tone: 'slate' })
+    }
+  }
+  return badges
+}
+
+// --- reference range -----------------------------------------------------
+
+function referenceRangeDisplay(o: any): string[] {
+  const ranges = Array.isArray(o?.referenceRange) ? o.referenceRange : []
+  return ranges
+    .map((rr: any) => {
+      const lo = quantityText(rr?.low)
+      const hi = quantityText(rr?.high)
+      const txt = typeof rr?.text === 'string' ? rr.text.trim() : ''
+      if (txt) return txt
+      if (lo && hi) return `${lo} – ${hi}`
+      if (lo) return `≥ ${lo}`
+      if (hi) return `≤ ${hi}`
+      return ''
+    })
+    .filter((s: string) => s)
+}
+
+// --- reference list helpers ----------------------------------------------
+
+function refArray(o: any, field: string): any[] {
+  const v = o?.[field]
+  if (!v) return []
+  return Array.isArray(v) ? v : [v]
+}
+
+function hasRef(ref: any): boolean {
+  return !!(ref?.reference || ref?.display)
+}
+
+// --- sections ------------------------------------------------------------
+
 const SECTIONS: { key: BucketKey; title: string; subtitle: string; anchor: string }[] = [
-  {
-    key: 'vitals',
-    title: 'Vital signs',
-    subtitle: 'Category vital-signs, or common LOINC vital codes when category is missing.',
-    anchor: 'observations-vitals',
-  },
-  {
-    key: 'labs',
-    title: 'Laboratory',
-    subtitle: 'Category laboratory, or other LOINC observations not classified as vitals.',
-    anchor: 'observations-labs',
-  },
-  {
-    key: 'imaging',
-    title: 'Imaging',
-    subtitle: 'Category imaging, or observations whose code suggests imaging.',
-    anchor: 'observations-imaging',
-  },
-  {
-    key: 'other',
-    title: 'Other observations',
-    subtitle: 'Observations that did not match vitals, labs, or imaging.',
-    anchor: 'observations-other',
-  },
+  { key: 'vitals', title: 'Vital signs', subtitle: 'Category vital-signs, or common LOINC vital codes when category is missing.', anchor: 'observations-vitals' },
+  { key: 'labs', title: 'Laboratory', subtitle: 'Category laboratory, or other LOINC observations not classified as vitals.', anchor: 'observations-labs' },
+  { key: 'imaging', title: 'Imaging', subtitle: 'Category imaging, or observations whose code suggests imaging.', anchor: 'observations-imaging' },
+  { key: 'other', title: 'Other observations', subtitle: 'Observations that did not match vitals, labs, or imaging.', anchor: 'observations-other' },
 ]
+
+// --- component row -------------------------------------------------------
+
+function ComponentRow({ comp }: { comp: any }) {
+  const code = fhirStringish(comp?.code) || '—'
+  const val = valueText(comp)
+  const interps = interpretationBadges(comp)
+  const refs = referenceRangeDisplay(comp)
+  return (
+    <div className="flex items-baseline gap-3 text-sm">
+      <span className="text-slate-600 min-w-[8rem] shrink-0 truncate">{code}</span>
+      <span className="font-semibold text-slate-900 tabular-nums">{val}</span>
+      {interps.map((b, i) => (
+        <Badge key={i} tone={b.tone}>{b.label}</Badge>
+      ))}
+      {refs.length > 0 && (
+        <span className="text-xs text-slate-500">ref: {refs.join('; ')}</span>
+      )}
+    </div>
+  )
+}
+
+// --- reference row helper ------------------------------------------------
+
+function RefRow({ label, refs }: { label: string; refs: any[] }) {
+  if (refs.length === 0) return null
+  return (
+    <>
+      {refs.map((ref, i) => (
+        <span key={`${label}-${i}`} className="text-slate-500">
+          {label}: <ResourceLink reference={ref} />
+        </span>
+      ))}
+    </>
+  )
+}
+
+// --- single observation card ---------------------------------------------
+
+function ObservationCard({ o, onRaw }: { o: any; onRaw: (r: any) => void }) {
+  const val = valueText(o)
+  const interps = interpretationBadges(o)
+  const refs = referenceRangeDisplay(o)
+  const components = Array.isArray(o?.component) ? o.component : []
+  const notes = Array.isArray(o?.note) ? o.note : []
+  const method = o?.method ? fhirStringish(o.method) : ''
+  const bodySite = o?.bodySite ? fhirStringish(o.bodySite) : ''
+
+  const encounter = o?.encounter
+  const performers = refArray(o, 'performer').filter(hasRef)
+  const specimens = refArray(o, 'specimen').filter(hasRef)
+  const devices = refArray(o, 'device').filter(hasRef)
+  const basedOn = refArray(o, 'basedOn').filter(hasRef)
+  const partOf = refArray(o, 'partOf').filter(hasRef)
+  const focus = refArray(o, 'focus').filter(hasRef)
+  const derivedFrom = refArray(o, 'derivedFrom').filter(hasRef)
+  const hasMembers = refArray(o, 'hasMember').filter(hasRef)
+
+  const hasDetails =
+    components.length > 0 ||
+    notes.length > 0 ||
+    method ||
+    bodySite ||
+    hasRef(encounter) ||
+    performers.length > 0 ||
+    specimens.length > 0 ||
+    devices.length > 0 ||
+    basedOn.length > 0 ||
+    partOf.length > 0 ||
+    focus.length > 0 ||
+    derivedFrom.length > 0 ||
+    hasMembers.length > 0
+
+  return (
+    <div
+      id={o?.id ? `resource-Observation-${o.id}` : undefined}
+      className="px-5 sm:px-8 py-4 transition-all duration-300"
+    >
+      {/* Primary row */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="text-sm font-semibold text-slate-900">
+              <Highlight text={codeLabel(o)} />
+            </span>
+            {typeof o?.status === 'string' && (
+              <Badge tone={o.status === 'final' ? 'emerald' : o.status === 'cancelled' || o.status === 'entered-in-error' ? 'red' : 'slate'}>
+                {o.status}
+              </Badge>
+            )}
+            {interps.map((b, i) => (
+              <Badge key={i} tone={b.tone}>{b.label}</Badge>
+            ))}
+          </div>
+          <div className="text-xs text-slate-500 mt-0.5">{whenText(o)}</div>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="text-right">
+            <div className="text-sm font-semibold text-slate-900 tabular-nums max-w-[14rem] truncate">
+              {val}
+            </div>
+            {refs.length > 0 && (
+              <div className="text-xs text-slate-500 mt-0.5">
+                ref: {refs.join('; ')}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="min-h-[2.75rem] px-4 py-2.5 bg-white border border-slate-200/90 rounded-xl text-[14px] font-medium hover:bg-slate-50 shadow-sm"
+            onClick={() => onRaw(o)}
+          >
+            Raw
+          </button>
+        </div>
+      </div>
+
+      {/* Detail rows */}
+      {hasDetails && (
+        <div className="mt-3 space-y-2 pl-1 border-l-2 border-slate-100 ml-1">
+          {components.length > 0 && (
+            <div className="pl-3 space-y-1">
+              {components.map((comp: any, i: number) => (
+                <ComponentRow key={i} comp={comp} />
+              ))}
+            </div>
+          )}
+
+          {notes.map((n: any, i: number) => {
+            const txt = typeof n?.text === 'string' ? n.text.trim() : ''
+            return txt ? (
+              <div key={i} className="pl-3 text-sm text-slate-700 italic">
+                <Highlight text={txt} />
+              </div>
+            ) : null
+          })}
+
+          <div className="pl-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {hasRef(encounter) && (
+              <span className="text-slate-500">
+                Encounter: <ResourceLink reference={encounter} />
+              </span>
+            )}
+            <RefRow label="Performer" refs={performers} />
+            <RefRow label="Specimen" refs={specimens} />
+            <RefRow label="Device" refs={devices} />
+            <RefRow label="Based on" refs={basedOn} />
+            <RefRow label="Part of" refs={partOf} />
+            <RefRow label="Focus" refs={focus} />
+            <RefRow label="Derived from" refs={derivedFrom} />
+            <RefRow label="Member" refs={hasMembers} />
+          </div>
+
+          {(method || bodySite) && (
+            <div className="pl-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-500">
+              {method && <span>Method: {method}</span>}
+              {bodySite && <span>Body site: {bodySite}</span>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// --- main panel ----------------------------------------------------------
 
 const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
   const [expanded, setExpanded] = useState<Record<BucketKey, boolean>>({
@@ -135,6 +398,20 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
     }
     return out
   }, [observations])
+
+  const { highlightedId } = useResourceNav()
+
+  useEffect(() => {
+    if (!highlightedId) return
+    for (const s of SECTIONS) {
+      const list = buckets[s.key]
+      const idx = list.findIndex((o) => typeof o?.id === 'string' && o.id === highlightedId)
+      if (idx >= 10 && !expanded[s.key]) {
+        setExpanded((prev) => ({ ...prev, [s.key]: true }))
+        break
+      }
+    }
+  }, [highlightedId, buckets, expanded])
 
   const total = observations?.length ?? 0
 
@@ -183,7 +460,7 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
               subtitle={s.subtitle}
               count={list.length}
               right={
-                list.length > 0 ? (
+                list.length > 10 ? (
                   <button
                     type="button"
                     onClick={() => setExpanded((prev) => ({ ...prev, [s.key]: !prev[s.key] }))}
@@ -199,27 +476,7 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
               ) : (
                 <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 overflow-hidden bg-white">
                   {list.slice(0, isOpen ? 40 : 10).map((o, idx) => (
-                    <div key={o?.id ?? `${s.key}-${idx}`} className="px-5 sm:px-8 py-4 flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-900">{codeLabel(o)}</div>
-                        <div className="text-sm text-slate-600 mt-1">{whenText(o)}</div>
-                        {typeof o?.status === 'string' ? (
-                          <div className="text-xs text-slate-500 mt-1">Status: {o.status}</div>
-                        ) : null}
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="text-sm font-semibold text-slate-900 tabular-nums text-right max-w-[12rem] truncate">
-                          {valueText(o)}
-                        </div>
-                        <button
-                          type="button"
-                          className="min-h-[2.75rem] px-4 py-2.5 bg-white border border-slate-200/90 rounded-xl text-[14px] font-medium hover:bg-slate-50 shadow-sm"
-                          onClick={() => onRaw(o)}
-                        >
-                          Raw
-                        </button>
-                      </div>
-                    </div>
+                    <ObservationCard key={o?.id ?? `${s.key}-${idx}`} o={o} onRaw={onRaw} />
                   ))}
                 </div>
               )}

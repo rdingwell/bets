@@ -1,8 +1,10 @@
 import { type FC, useMemo } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
-import { periodText, refLabel } from '../lib/fhir_resource_helpers'
+import { periodText } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import ResourceLink from '../components/ResourceLink'
+import Highlight from '../components/Highlight'
 
 type Props = {
   procedures: any[]
@@ -63,11 +65,13 @@ const ProcedurePanel: FC<Props> = ({ procedures, onRaw }) => {
             const used = Array.isArray(p?.usedReference) ? p.usedReference : []
 
             return (
-              <div key={id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+              <div key={id} id={`resource-Procedure-${id}`} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{title(p)}</div>
+                      <div className="text-base font-bold text-slate-900">
+                        <Highlight text={title(p)} />
+                      </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {status !== '—' ? <Badge tone={statusTone(status)}>{status}</Badge> : null}
                         {typeof p?.outcome === 'object' ? (
@@ -96,10 +100,12 @@ const ProcedurePanel: FC<Props> = ({ procedures, onRaw }) => {
                         {typeof p?.recorded === 'string' && p.recorded ? p.recorded : '—'}
                       </div>
                     </div>
-                    {refLabel(p?.encounter) !== '—' ? (
+                    {p?.encounter?.reference || p?.encounter?.display ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
-                        <div className="text-slate-800 mt-1">{refLabel(p.encounter)}</div>
+                        <div className="text-slate-800 mt-1">
+                          <ResourceLink reference={p.encounter} />
+                        </div>
                       </div>
                     ) : null}
                   </div>
@@ -133,7 +139,9 @@ const ProcedurePanel: FC<Props> = ({ procedures, onRaw }) => {
                       </div>
                       <ul className="list-disc list-inside text-slate-800">
                         {complications.map((r: any, i: number) => (
-                          <li key={i}>{refLabel(r)}</li>
+                          <li key={i}>
+                            <ResourceLink reference={r} />
+                          </li>
                         ))}
                       </ul>
                     </div>
@@ -144,7 +152,9 @@ const ProcedurePanel: FC<Props> = ({ procedures, onRaw }) => {
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Used</div>
                       <ul className="list-disc list-inside text-slate-800">
                         {used.map((r: any, i: number) => (
-                          <li key={i}>{refLabel(r)}</li>
+                          <li key={i}>
+                            <ResourceLink reference={r} />
+                          </li>
                         ))}
                       </ul>
                     </div>

@@ -1,8 +1,10 @@
 import { type FC, useMemo } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
-import { medicationLabel, periodText, refLabel } from '../lib/fhir_resource_helpers'
+import { medicationLabel, periodText } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import ResourceLink from '../components/ResourceLink'
+import Highlight from '../components/Highlight'
 
 type Props = {
   medicationAdministrations: any[]
@@ -19,10 +21,10 @@ function effectiveText(m: any): string {
   return '—'
 }
 
-function statusTone(status: string): 'emerald' | 'amber' | 'red' | 'slate' {
+function statusTone(status: string): 'emerald' | 'amber' | 'red' | 'slate' | 'blue' {
   const s = status.toLowerCase()
   if (s.includes('completed')) return 'emerald'
-  if (s.includes('in-progress')) return 'emerald'
+  if (s.includes('in-progress')) return 'blue'
   if (s.includes('stopped') || s.includes('entered-in-error')) return 'red'
   if (s.includes('not-done') || s.includes('on-hold')) return 'amber'
   return 'slate'
@@ -55,11 +57,11 @@ const MedicationAdministrationPanel: FC<Props> = ({ medicationAdministrations, o
             const ctx = m?.context && typeof m.context === 'object' ? m.context : null
 
             return (
-              <div key={id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+              <div key={id} id={`resource-MedicationAdministration-${id}`} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{medicationLabel(m)}</div>
+                      <div className="text-base font-bold text-slate-900"><Highlight text={medicationLabel(m)} /></div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {status !== '—' ? <Badge tone={statusTone(status)}>{status}</Badge> : null}
                       </div>
@@ -79,22 +81,20 @@ const MedicationAdministrationPanel: FC<Props> = ({ medicationAdministrations, o
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Effective</div>
                       <div className="text-slate-800 mt-1">{effectiveText(m)}</div>
                     </div>
-                    {refLabel(m?.subject) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Subject</div>
-                        <div className="text-slate-800 mt-1">{refLabel(m.subject)}</div>
-                      </div>
-                    ) : null}
-                    {ctx && refLabel(ctx.encounter) !== '—' ? (
+                    {ctx?.encounter?.reference || ctx?.encounter?.display ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
-                        <div className="text-slate-800 mt-1">{refLabel(ctx.encounter)}</div>
+                        <div className="text-slate-800 mt-1">
+                          <ResourceLink reference={ctx.encounter} />
+                        </div>
                       </div>
                     ) : null}
-                    {refLabel(m?.request) !== '—' ? (
+                    {m?.request?.reference || m?.request?.display ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Request</div>
-                        <div className="text-slate-800 mt-1">{refLabel(m.request)}</div>
+                        <div className="text-slate-800 mt-1">
+                          <ResourceLink reference={m.request} />
+                        </div>
                       </div>
                     ) : null}
                   </div>

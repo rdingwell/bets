@@ -1,23 +1,13 @@
 import { type FC, useMemo } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
+import { humanName } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import Highlight from '../components/Highlight'
 
 type Props = {
   patients: any[]
   onRaw: (r: any) => void
-}
-
-function humanName(p: any): string {
-  const names = Array.isArray(p?.name) ? p.name : []
-  const n = names[0]
-  if (!n) return '—'
-  const text = typeof n.text === 'string' ? n.text : ''
-  if (text) return text
-  const given = Array.isArray(n.given) ? n.given.filter((g: unknown) => typeof g === 'string') : []
-  const family = typeof n.family === 'string' ? n.family : ''
-  const full = `${given.join(' ')} ${family}`.trim()
-  return full || '—'
 }
 
 function telecomLines(p: any): string[] {
@@ -69,11 +59,17 @@ const PatientPanel: FC<Props> = ({ patients, onRaw }) => {
             const comms = Array.isArray(p?.communication) ? p.communication : []
 
             return (
-              <div key={id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+              <div
+                key={id}
+                id={`resource-Patient-${id}`}
+                className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm"
+              >
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{humanName(p)}</div>
+                      <div className="text-base font-bold text-slate-900">
+                        <Highlight text={humanName(p)} />
+                      </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {typeof p?.gender === 'string' && p.gender ? (
                           <Badge tone="slate">{p.gender}</Badge>

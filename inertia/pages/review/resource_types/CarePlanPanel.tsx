@@ -1,7 +1,10 @@
 import { type FC, useMemo, useState } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
+import { periodText } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import ResourceLink from '../components/ResourceLink'
+import Highlight from '../components/Highlight'
 
 type Props = {
   carePlans: any[]
@@ -12,24 +15,6 @@ function planTitle(cp: any): string {
   if (typeof cp?.title === 'string' && cp.title.trim()) return cp.title.trim()
   const cat = Array.isArray(cp?.category) ? cp.category[0] : null
   return fhirStringish(cat) || 'Care plan'
-}
-
-function periodText(cp: any): string {
-  const start = cp?.period?.start
-  const end = cp?.period?.end
-  const s = typeof start === 'string' ? start : ''
-  const e = typeof end === 'string' ? end : ''
-  if (s && e) return `${s} → ${e}`
-  if (s) return s
-  if (e) return e
-  return '—'
-}
-
-function refLabel(ref: any): string {
-  if (!ref || typeof ref !== 'object') return '—'
-  if (typeof ref.display === 'string' && ref.display.trim()) return ref.display.trim()
-  if (typeof ref.reference === 'string' && ref.reference) return ref.reference
-  return '—'
 }
 
 function activityLine(act: any): { label: string; status: string; kind: string } {
@@ -99,13 +84,14 @@ const CarePlanPanel: FC<Props> = ({ carePlans, onRaw }) => {
 
             return (
               <div
+                id={`resource-CarePlan-${id}`}
                 key={id}
                 className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm"
               >
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{planTitle(cp)}</div>
+                      <div className="text-base font-bold text-slate-900"><Highlight text={planTitle(cp)} /></div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {status !== '—' ? <Badge tone={statusTone(status)}>{status}</Badge> : null}
                         {intent !== '—' ? <Badge>{intent}</Badge> : null}
@@ -129,7 +115,7 @@ const CarePlanPanel: FC<Props> = ({ carePlans, onRaw }) => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div>
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Period</div>
-                      <div className="text-slate-800 mt-1">{periodText(cp)}</div>
+                      <div className="text-slate-800 mt-1">{periodText(cp?.period)}</div>
                     </div>
                     <div>
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Created</div>
@@ -144,7 +130,9 @@ const CarePlanPanel: FC<Props> = ({ carePlans, onRaw }) => {
                       </div>
                       <ul className="list-disc list-inside text-sm text-slate-800 space-y-1">
                         {addresses.map((ref: any, i: number) => (
-                          <li key={i}>{refLabel(ref)}</li>
+                          <li key={i}>
+                            <ResourceLink reference={ref} />
+                          </li>
                         ))}
                       </ul>
                     </div>
@@ -155,7 +143,9 @@ const CarePlanPanel: FC<Props> = ({ carePlans, onRaw }) => {
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Goals</div>
                       <ul className="list-disc list-inside text-sm text-slate-800 space-y-1">
                         {goals.map((ref: any, i: number) => (
-                          <li key={i}>{refLabel(ref)}</li>
+                          <li key={i}>
+                            <ResourceLink reference={ref} />
+                          </li>
                         ))}
                       </ul>
                     </div>

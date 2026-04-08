@@ -6,8 +6,11 @@ import {
 } from '../lib/bundle_reference_index'
 import { displayForResource } from '../lib/display_for_resource'
 import { fhirStringish } from '../lib/fhir_display'
+import { periodText, refLabel } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
+import Highlight from '../components/Highlight'
+import { useResourceNav } from '../lib/resource_index_context'
 
 type Props = {
   encounters: any[]
@@ -36,24 +39,6 @@ function classLabel(enc: any): string {
   if (!cls || typeof cls !== 'object') return '—'
   if (typeof cls.display === 'string' && cls.display.trim()) return cls.display.trim()
   if (typeof cls.code === 'string' && cls.code.trim()) return cls.code.trim()
-  return '—'
-}
-
-function periodText(enc: any): string {
-  const start = enc?.period?.start
-  const end = enc?.period?.end
-  const s = typeof start === 'string' ? start : ''
-  const e = typeof end === 'string' ? end : ''
-  if (s && e) return `${s} → ${e}`
-  if (s) return s
-  if (e) return e
-  return '—'
-}
-
-function refLabel(ref: any): string {
-  if (!ref || typeof ref !== 'object') return '—'
-  if (typeof ref.display === 'string' && ref.display.trim()) return ref.display.trim()
-  if (typeof ref.reference === 'string' && ref.reference) return ref.reference
   return '—'
 }
 
@@ -95,6 +80,7 @@ function cmpResolved(a: any, b: any): number {
 }
 
 const EncounterPanel: FC<Props> = ({ encounters, bundle = null, bundleResources = [], onRaw }) => {
+  const { navigateTo } = useResourceNav()
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   const sorted = useMemo(() => {
@@ -189,12 +175,13 @@ const EncounterPanel: FC<Props> = ({ encounters, bundle = null, bundleResources 
             return (
               <div
                 key={id}
+                id={`resource-Encounter-${id}`}
                 className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm"
               >
                 <div className="px-5 sm:px-8 py-5 border-b border-slate-200 bg-slate-50/60">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="text-base font-bold text-slate-900">{encounterTitle(enc)}</div>
+                      <div className="text-base font-bold text-slate-900"><Highlight text={encounterTitle(enc)} /></div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {status !== '—' ? <Badge tone={statusTone(status)}>{status}</Badge> : null}
                         {cls !== '—' ? <Badge>{cls}</Badge> : null}
@@ -215,7 +202,7 @@ const EncounterPanel: FC<Props> = ({ encounters, bundle = null, bundleResources 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div>
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Period</div>
-                      <div className="text-slate-800 mt-1">{periodText(enc)}</div>
+                      <div className="text-slate-800 mt-1">{periodText(enc?.period)}</div>
                     </div>
                   </div>
 
@@ -284,9 +271,13 @@ const EncounterPanel: FC<Props> = ({ encounters, bundle = null, bundleResources 
                                   <div className="text-xs font-mono text-slate-500">
                                     {rt}/{rid}
                                   </div>
-                                  <div className="text-sm font-medium text-slate-900 mt-0.5">
-                                    {displayForResource(res)}
-                                  </div>
+                                  <button
+                                    type="button"
+                                    className="text-sm font-medium text-blue-700 hover:text-blue-900 hover:underline mt-0.5 text-left"
+                                    onClick={() => navigateTo(res)}
+                                  >
+                                    <Highlight text={displayForResource(res)} />
+                                  </button>
                                 </div>
                                 <button
                                   type="button"

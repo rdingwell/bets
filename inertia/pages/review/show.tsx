@@ -1,7 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react'
-import { useMemo, useState, type FC } from 'react'
+import { type ReactNode, useMemo, useState, useCallback, useEffect, type FC } from 'react'
 import AppHeader from '~/components/hc/AppHeader'
 import PatientBanner from '~/pages/review/components/PatientBanner'
+import RawFhirModal from '~/pages/review/components/RawFhirModal'
 import ObservationsPanel from '~/pages/review/resource_types/ObservationsPanel'
 import ConditionsPanel from '~/pages/review/resource_types/ConditionsPanel'
 import MedicationRequestPanel from '~/pages/review/resource_types/MedicationRequestPanel'
@@ -14,7 +15,12 @@ import ImmunizationPanel from '~/pages/review/resource_types/ImmunizationPanel'
 import PatientPanel from '~/pages/review/resource_types/PatientPanel'
 import DiagnosticReportPanel from '~/pages/review/resource_types/DiagnosticReportPanel'
 import DocumentReferencePanel from '~/pages/review/resource_types/DocumentReferencePanel'
+import TimelinePanel from '~/pages/review/resource_types/TimelinePanel'
 import { displayForResource } from '~/pages/review/lib/display_for_resource'
+import { humanName, formatDate } from '~/pages/review/lib/fhir_resource_helpers'
+import { buildResourceIndex } from '~/pages/review/lib/bundle_resource_index'
+import { ResourceIndexContext } from '~/pages/review/lib/resource_index_context'
+import { SearchContext } from '~/pages/review/lib/search_context'
 
 type Props = {
   requestId: number
@@ -32,6 +38,69 @@ type ResourceRow = {
   resource: any
 }
 
+type PanelRenderCtx = {
+  items: any[]
+  onRaw: (r: any) => void
+  bundle: any
+  allResources: any[]
+}
+
+type PanelEntry = {
+  prop: string
+  render: (ctx: PanelRenderCtx) => ReactNode
+}
+
+const PANEL_REGISTRY: Record<string, PanelEntry> = {
+  Observation: {
+    prop: 'observations',
+    render: ({ items, onRaw }) => <ObservationsPanel observations={items} onRaw={onRaw} />,
+  },
+  Condition: {
+    prop: 'conditions',
+    render: ({ items, onRaw }) => <ConditionsPanel conditions={items} onRaw={onRaw} />,
+  },
+  MedicationRequest: {
+    prop: 'medicationRequests',
+    render: ({ items, onRaw }) => <MedicationRequestPanel medicationRequests={items} onRaw={onRaw} />,
+  },
+  MedicationAdministration: {
+    prop: 'medicationAdministrations',
+    render: ({ items, onRaw }) => (
+      <MedicationAdministrationPanel medicationAdministrations={items} onRaw={onRaw} />
+    ),
+  },
+  Procedure: {
+    prop: 'procedures',
+    render: ({ items, onRaw }) => <ProcedurePanel procedures={items} onRaw={onRaw} />,
+  },
+  Immunization: {
+    prop: 'immunizations',
+    render: ({ items, onRaw }) => <ImmunizationPanel immunizations={items} onRaw={onRaw} />,
+  },
+  Patient: {
+    prop: 'patients',
+    render: ({ items, onRaw }) => <PatientPanel patients={items} onRaw={onRaw} />,
+  },
+  DiagnosticReport: {
+    prop: 'diagnosticReports',
+    render: ({ items, onRaw }) => <DiagnosticReportPanel diagnosticReports={items} onRaw={onRaw} />,
+  },
+  DocumentReference: {
+    prop: 'documentReferences',
+    render: ({ items, onRaw }) => <DocumentReferencePanel documentReferences={items} onRaw={onRaw} />,
+  },
+  CarePlan: {
+    prop: 'carePlans',
+    render: ({ items, onRaw }) => <CarePlanPanel carePlans={items} onRaw={onRaw} />,
+  },
+  Encounter: {
+    prop: 'encounters',
+    render: ({ items, onRaw, bundle, allResources }) => (
+      <EncounterPanel encounters={items} bundle={bundle} bundleResources={allResources} onRaw={onRaw} />
+    ),
+  },
+}
+
 function extractResourcesFromBundle(bundle: any): any[] {
   const entries = Array.isArray(bundle?.entry) ? bundle.entry : []
   const resources: any[] = []
@@ -42,28 +111,20 @@ function extractResourcesFromBundle(bundle: any): any[] {
   return resources
 }
 
-function sortAlpha(a: string, b: string) {
-  return a.localeCompare(b)
+const STORAGE_KEY = 'review-collapsed-sections'
+
+function loadCollapsed(): Set<string> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) return new Set(JSON.parse(raw))
+  } catch {}
+  return new Set()
 }
 
-type ViewMode = 'dashboard' | 'types'
-
-function humanName(p: any): string {
-  const names = Array.isArray(p?.name) ? p.name : []
-  const n = names[0]
-  if (!n) return '—'
-  const text = typeof n.text === 'string' ? n.text : ''
-  if (text) return text
-  const given = Array.isArray(n.given) ? n.given.filter((g: any) => typeof g === 'string') : []
-  const family = typeof n.family === 'string' ? n.family : ''
-  const full = `${given.join(' ')} ${family}`.trim()
-  return full || '—'
-}
-
-function formatDate(value: any): string {
-  if (typeof value !== 'string') return '—'
-  // keep simple; many FHIR fields are date or dateTime strings
-  return value
+function saveCollapsed(set: Set<string>) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]))
+  } catch {}
 }
 
 const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bundleError }) => {
@@ -73,12 +134,67 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
     | undefined
 
   const [search, setSearch] = useState('')
-  const [viewMode, setViewMode] = useState<ViewMode>('dashboard')
   const [activeType, setActiveType] = useState<string>('All')
   const [rawOpen, setRawOpen] = useState(false)
   const [rawResource, setRawResource] = useState<any>(null)
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(loadCollapsed)
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
+
+  useEffect(() => {
+    saveCollapsed(collapsedSections)
+  }, [collapsedSections])
+
+  const openRaw = useCallback((r: any) => {
+    setRawResource(r)
+    setRawOpen(true)
+  }, [])
 
   const resources = useMemo(() => extractResourcesFromBundle(bundle), [bundle])
+
+  const resourceIndex = useMemo(() => buildResourceIndex(bundle), [bundle])
+
+  const navigateTo = useCallback(
+    (resource: any) => {
+      const rt = typeof resource?.resourceType === 'string' ? resource.resourceType : null
+      if (!rt) {
+        openRaw(resource)
+        return
+      }
+      const id = typeof resource?.id === 'string' ? resource.id : null
+
+      setActiveType(rt)
+      setCollapsedSections((prev) => {
+        if (!prev.has(rt)) return prev
+        const next = new Set(prev)
+        next.delete(rt)
+        return next
+      })
+
+      if (id) {
+        setHighlightedId(id)
+        const scrollToTarget = (attempt: number) => {
+          const el = document.getElementById(`resource-${rt}-${id}`)
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            el.classList.add('ring-2', 'ring-blue-400', 'ring-offset-2')
+            setTimeout(() => el.classList.remove('ring-2', 'ring-blue-400', 'ring-offset-2'), 2000)
+            setTimeout(() => setHighlightedId(null), 3000)
+          } else if (attempt < 3) {
+            setTimeout(() => scrollToTarget(attempt + 1), 150)
+          } else {
+            setHighlightedId(null)
+          }
+        }
+        setTimeout(() => scrollToTarget(0), 100)
+      }
+    },
+    [openRaw]
+  )
+
+  const resourceNavCtx = useMemo(
+    () => ({ index: resourceIndex, navigateTo, highlightedId }),
+    [resourceIndex, navigateTo, highlightedId]
+  )
 
   const rows = useMemo(() => {
     const out: ResourceRow[] = []
@@ -109,106 +225,42 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
   const patients = useMemo(() => (byType.get('Patient') ?? []).map((r) => r.resource), [byType])
   const patient = useMemo(() => patients[0] ?? null, [patients])
 
-  const conditions = useMemo(() => (byType.get('Condition') ?? []).map((r) => r.resource), [byType])
-  const medicationRequests = useMemo(
-    () => (byType.get('MedicationRequest') ?? []).map((r) => r.resource),
-    [byType]
-  )
-  const medicationAdministrations = useMemo(
-    () => (byType.get('MedicationAdministration') ?? []).map((r) => r.resource),
-    [byType]
-  )
-  const observations = useMemo(() => (byType.get('Observation') ?? []).map((r) => r.resource), [byType])
-  const carePlans = useMemo(() => (byType.get('CarePlan') ?? []).map((r) => r.resource), [byType])
-  const encounters = useMemo(() => (byType.get('Encounter') ?? []).map((r) => r.resource), [byType])
-  const procedures = useMemo(() => (byType.get('Procedure') ?? []).map((r) => r.resource), [byType])
-  const immunizations = useMemo(() => (byType.get('Immunization') ?? []).map((r) => r.resource), [byType])
-  const diagnosticReports = useMemo(
-    () => (byType.get('DiagnosticReport') ?? []).map((r) => r.resource),
-    [byType]
-  )
-  const documentReferences = useMemo(
-    () => (byType.get('DocumentReference') ?? []).map((r) => r.resource),
-    [byType]
-  )
-
-  // counts and high-level summaries are handled inside section components
-
   const types = useMemo(() => {
     const counts = new Map<string, number>()
     for (const r of rows) counts.set(r.resourceType, (counts.get(r.resourceType) ?? 0) + 1)
     const list = Array.from(counts.entries())
-      .sort(([a], [b]) => sortAlpha(a, b))
+      .sort(([a], [b]) => a.localeCompare(b))
       .map(([resourceType, count]) => ({ resourceType, count }))
-    return [{ resourceType: 'All', count: rows.length }, ...list]
+    return list
   }, [rows])
 
-  const filtered = useMemo(() => {
+  const filteredByType = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return rows.filter((r) => {
-      if (activeType !== 'All' && r.resourceType !== activeType) return false
-      if (!q) return true
-      const hay = `${r.resourceType} ${r.id ?? ''} ${r.display} ${JSON.stringify(r.resource)}`
-        .toLowerCase()
-      return hay.includes(q)
-    })
-  }, [rows, activeType, search])
+    if (!q) return byType
 
-  /** Resource types view: Observation rows after type + search filter (for vitals/labs/imaging sections). */
-  const filteredObservationResources = useMemo(
-    () => (activeType === 'Observation' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
+    const map = new Map<string, ResourceRow[]>()
+    for (const r of rows) {
+      const hay = `${r.resourceType} ${r.id ?? ''} ${r.display} ${JSON.stringify(r.resource)}`.toLowerCase()
+      if (!hay.includes(q)) continue
+      const list = map.get(r.resourceType) ?? []
+      list.push(r)
+      map.set(r.resourceType, list)
+    }
+    return map
+  }, [rows, byType, search])
 
-  const filteredCarePlanResources = useMemo(
-    () => (activeType === 'CarePlan' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
+  const filteredResourcesForActiveType = useMemo(() => {
+    if (activeType === 'All' || activeType === 'Timeline') return []
+    return (filteredByType.get(activeType) ?? []).map((r) => r.resource)
+  }, [filteredByType, activeType])
 
-  const filteredEncounterResources = useMemo(
-    () => (activeType === 'Encounter' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredConditionResources = useMemo(
-    () => (activeType === 'Condition' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredProcedureResources = useMemo(
-    () => (activeType === 'Procedure' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredImmunizationResources = useMemo(
-    () => (activeType === 'Immunization' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredMedicationRequestResources = useMemo(
-    () => (activeType === 'MedicationRequest' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredMedicationAdministrationResources = useMemo(
-    () => (activeType === 'MedicationAdministration' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredPatientResources = useMemo(
-    () => (activeType === 'Patient' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredDiagnosticReportResources = useMemo(
-    () => (activeType === 'DiagnosticReport' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
-
-  const filteredDocumentReferenceResources = useMemo(
-    () => (activeType === 'DocumentReference' ? filtered.map((r) => r.resource) : []),
-    [filtered, activeType]
-  )
+  const allFilteredResources = useMemo(() => {
+    const out: any[] = []
+    for (const [, list] of filteredByType) {
+      for (const r of list) out.push(r.resource)
+    }
+    return out
+  }, [filteredByType])
 
   function onBundleChange(name: string) {
     router.get(
@@ -218,386 +270,213 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
     )
   }
 
+  function renderPanel(rt: string, items: any[]): ReactNode {
+    const entry = PANEL_REGISTRY[rt]
+    if (entry) {
+      return entry.render({ items, onRaw: openRaw, bundle, allResources: resources })
+    }
+    return <GenericResourceTypePanel resourceType={rt} resources={items} onRaw={openRaw} />
+  }
+
+  function toggleCollapse(rt: string) {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev)
+      if (next.has(rt)) next.delete(rt)
+      else next.add(rt)
+      return next
+    })
+  }
+
+  const allCollapsed = types.length > 0 && types.every((t) => collapsedSections.has(t.resourceType))
+
+  function toggleAll() {
+    if (allCollapsed) {
+      setCollapsedSections(new Set())
+    } else {
+      setCollapsedSections(new Set(types.map((t) => t.resourceType)))
+    }
+  }
+
+  const sidebarEntries = useMemo(() => {
+    const specials: { resourceType: string; count: number }[] = [
+      { resourceType: 'All', count: rows.length },
+      { resourceType: 'Timeline', count: rows.length },
+    ]
+    return [...specials, ...types]
+  }, [types, rows.length])
+
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 antialiased">
-      <AppHeader
-        title="Patient review"
-        subtitle="Review completed patient data requests with clinician-friendly sections, search, and raw FHIR inspection."
-        userName={user?.fullName || user?.email || 'Signed in'}
-        userSubtitle={user?.role ? `${user.role} • Local Auth` : undefined}
-        initials={user?.initials || 'U'}
-      />
-
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 lg:py-16 space-y-12 lg:space-y-14">
-        <div className="flex flex-col gap-7 xl:flex-row xl:items-stretch xl:justify-between xl:gap-10">
-          <div className="text-sm text-slate-600">
-            <Link href="/dashboard/patient-requests" className="underline">
-              ← Back to requests
-            </Link>
-          </div>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:flex-1 min-w-0 sm:gap-5 justify-end">
-            <div className="flex items-center gap-3 flex-wrap justify-end">
-              <div className="text-sm text-slate-600">Bundle</div>
-              <select
-                value={selectedBundle ?? ''}
-                onChange={(e) => onBundleChange(e.target.value)}
-                className="w-full sm:w-auto min-h-[3rem] min-w-[16rem] px-4 py-3.5 bg-white border border-slate-200/90 rounded-xl text-[15px] text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 appearance-none pr-10 cursor-pointer"
-              >
-                {bundles.length === 0 ? <option value="">No bundles found</option> : null}
-                {bundles.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {bundleError ? (
-          <div className="mt-6 bg-red-50 border border-red-200 rounded-xl p-5 text-sm text-red-800">
-            {bundleError}
-          </div>
-        ) : null}
-
-        <div className="space-y-6">
-          <PatientBanner
-            name={patient ? humanName(patient) : 'Patient not found'}
-            dob={patient?.birthDate ? formatDate(patient.birthDate) : '—'}
-            gender={patient?.gender ?? '—'}
-            hasPatient={Boolean(patient)}
-            onRawPatient={() => {
-              setRawResource(patient)
-              setRawOpen(true)
-            }}
+    <SearchContext.Provider value={search.trim().toLowerCase()}>
+      <ResourceIndexContext.Provider value={resourceNavCtx}>
+        <div className="min-h-screen bg-slate-100 font-sans text-slate-800 antialiased">
+          <AppHeader
+            title="Patient review"
+            subtitle="Review completed patient data requests with clinician-friendly sections, search, and raw FHIR inspection."
+            userName={user?.fullName || user?.email || 'Signed in'}
+            userSubtitle={user?.role ? `${user.role} • Local Auth` : undefined}
+            initials={user?.initials || 'U'}
           />
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-              <div className="inline-flex rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('dashboard')}
-                  className={[
-                    'px-4 py-2.5 text-sm font-semibold',
-                    viewMode === 'dashboard' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50',
-                  ].join(' ')}
-                >
-                  Dashboard
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('types')}
-                  className={[
-                    'px-4 py-2.5 text-sm font-semibold',
-                    viewMode === 'types' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50',
-                  ].join(' ')}
-                >
-                  Resource types
-                </button>
+          <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 lg:py-16 space-y-12 lg:space-y-14">
+            <div className="flex flex-col gap-7 xl:flex-row xl:items-stretch xl:justify-between xl:gap-10">
+              <div className="text-sm text-slate-600">
+                <Link href="/dashboard/patient-requests" className="underline">
+                  ← Back to requests
+                </Link>
               </div>
-
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search resources (type, id, code, text, etc.)…"
-                className="w-full sm:w-[30rem] min-h-[3rem] px-4 py-3.5 bg-white border border-slate-200/90 rounded-xl text-[15px] leading-normal text-slate-800 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
-              />
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:flex-1 min-w-0 sm:gap-5 justify-end">
+                <div className="flex items-center gap-3 flex-wrap justify-end">
+                  <div className="text-sm text-slate-600">Bundle</div>
+                  <select
+                    value={selectedBundle ?? ''}
+                    onChange={(e) => onBundleChange(e.target.value)}
+                    className="w-full sm:w-auto min-h-[3rem] min-w-[16rem] px-4 py-3.5 bg-white border border-slate-200/90 rounded-xl text-[15px] text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 appearance-none pr-10 cursor-pointer"
+                  >
+                    {bundles.length === 0 ? <option value="">No bundles found</option> : null}
+                    {bundles.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
-          </div>
 
-          {viewMode === 'dashboard' ? (
+            {bundleError ? (
+              <div className="mt-6 bg-red-50 border border-red-200 rounded-xl p-5 text-sm text-red-800">
+                {bundleError}
+              </div>
+            ) : null}
+
             <div className="space-y-6">
-              {types
-                .filter((t) => t.resourceType !== 'All')
-                .map((t) => {
-                  const rt = t.resourceType
-                  const resourcesForType = (byType.get(rt) ?? []).map((r) => r.resource)
-                  const onRaw = (r: any) => {
-                    setRawResource(r)
-                    setRawOpen(true)
-                  }
+              <PatientBanner
+                name={patient ? humanName(patient) : 'Patient not found'}
+                dob={patient?.birthDate ? formatDate(patient.birthDate) : '—'}
+                gender={patient?.gender ?? '—'}
+                hasPatient={Boolean(patient)}
+                onRawPatient={() => openRaw(patient)}
+              />
 
-                  if (rt === 'Observation') {
-                    return <ObservationsPanel key={rt} observations={observations} onRaw={onRaw} />
-                  }
-                  if (rt === 'Condition') {
-                    return <ConditionsPanel key={rt} conditions={conditions} onRaw={onRaw} />
-                  }
-                  if (rt === 'MedicationRequest') {
-                    return <MedicationRequestPanel key={rt} medicationRequests={medicationRequests} onRaw={onRaw} />
-                  }
-                  if (rt === 'MedicationAdministration') {
-                    return (
-                      <MedicationAdministrationPanel
-                        key={rt}
-                        medicationAdministrations={medicationAdministrations}
-                        onRaw={onRaw}
-                      />
-                    )
-                  }
-                  if (rt === 'Procedure') {
-                    return <ProcedurePanel key={rt} procedures={procedures} onRaw={onRaw} />
-                  }
-                  if (rt === 'Immunization') {
-                    return <ImmunizationPanel key={rt} immunizations={immunizations} onRaw={onRaw} />
-                  }
-                  if (rt === 'Patient') {
-                    return <PatientPanel key={rt} patients={patients} onRaw={onRaw} />
-                  }
-                  if (rt === 'DiagnosticReport') {
-                    return (
-                      <DiagnosticReportPanel key={rt} diagnosticReports={diagnosticReports} onRaw={onRaw} />
-                    )
-                  }
-                  if (rt === 'DocumentReference') {
-                    return (
-                      <DocumentReferencePanel key={rt} documentReferences={documentReferences} onRaw={onRaw} />
-                    )
-                  }
-                  if (rt === 'CarePlan') {
-                    return <CarePlanPanel key={rt} carePlans={carePlans} onRaw={onRaw} />
-                  }
-                  if (rt === 'Encounter') {
-                    return (
-                      <EncounterPanel
-                        key={rt}
-                        encounters={encounters}
-                        bundle={bundle}
-                        bundleResources={resources}
-                        onRaw={onRaw}
-                      />
-                    )
-                  }
-
-                  return (
-                    <GenericResourceTypePanel
-                      key={rt}
-                      resourceType={rt}
-                      resources={resourcesForType}
-                      onRaw={onRaw}
-                    />
-                  )
-                })}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-[18rem_1fr] gap-6">
               <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-                <div className="text-sm font-semibold text-slate-900 px-2 py-2">Resource types</div>
-                <div className="mt-2 flex flex-col">
-                  {types.map((t) => (
-                    <button
-                      key={t.resourceType}
-                      type="button"
-                      onClick={() => setActiveType(t.resourceType)}
-                      className={[
-                        'flex items-center justify-between px-3 py-2 rounded-xl text-sm text-left',
-                        activeType === t.resourceType ? 'bg-slate-100 text-slate-900' : 'hover:bg-slate-50 text-slate-700',
-                      ].join(' ')}
-                    >
-                      <span className="font-medium">{t.resourceType}</span>
-                      <span className="text-xs text-slate-500 tabular-nums">{t.count}</span>
-                    </button>
-                  ))}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                  <div className="flex items-center gap-3">
+                    {activeType === 'All' ? (
+                      <button
+                        type="button"
+                        onClick={toggleAll}
+                        className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                      >
+                        {allCollapsed ? 'Expand all' : 'Collapse all'}
+                      </button>
+                    ) : null}
+                  </div>
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search resources (type, id, code, text, etc.)…"
+                    className="w-full sm:w-[30rem] min-h-[3rem] px-4 py-3.5 bg-white border border-slate-200/90 rounded-xl text-[15px] leading-normal text-slate-800 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
+                  />
                 </div>
               </div>
 
-              {activeType === 'Observation' ? (
-                <div className="min-w-0">
-                  <ObservationsPanel
-                    observations={filteredObservationResources}
-                    onRaw={(r) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
+              <div className="grid grid-cols-1 lg:grid-cols-[18rem_1fr] gap-6">
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 self-start lg:sticky lg:top-6">
+                  <div className="text-sm font-semibold text-slate-900 px-2 py-2">Views</div>
+                  <div className="mt-2 flex flex-col">
+                    {sidebarEntries.map((t) => {
+                      const isSpecial = t.resourceType === 'All' || t.resourceType === 'Timeline'
+                      const filteredCount = isSpecial
+                        ? t.count
+                        : (filteredByType.get(t.resourceType) ?? []).length
+                      return (
+                        <button
+                          key={t.resourceType}
+                          type="button"
+                          onClick={() => setActiveType(t.resourceType)}
+                          className={[
+                            'flex items-center justify-between px-3 py-2 rounded-xl text-sm text-left',
+                            activeType === t.resourceType
+                              ? 'bg-slate-100 text-slate-900'
+                              : 'hover:bg-slate-50 text-slate-700',
+                            isSpecial ? 'font-semibold' : '',
+                            t.resourceType === 'Timeline' ? 'mb-2 border-b border-slate-100 pb-2' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                        >
+                          <span className="font-medium">{t.resourceType}</span>
+                          <span className="text-xs text-slate-500 tabular-nums">{filteredCount}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
-              ) : activeType === 'CarePlan' ? (
+
                 <div className="min-w-0">
-                  <CarePlanPanel
-                    carePlans={filteredCarePlanResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'Condition' ? (
-                <div className="min-w-0">
-                  <ConditionsPanel
-                    conditions={filteredConditionResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'Encounter' ? (
-                <div className="min-w-0">
-                  <EncounterPanel
-                    encounters={filteredEncounterResources}
-                    bundle={bundle}
-                    bundleResources={resources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'Procedure' ? (
-                <div className="min-w-0">
-                  <ProcedurePanel
-                    procedures={filteredProcedureResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'Immunization' ? (
-                <div className="min-w-0">
-                  <ImmunizationPanel
-                    immunizations={filteredImmunizationResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'MedicationRequest' ? (
-                <div className="min-w-0">
-                  <MedicationRequestPanel
-                    medicationRequests={filteredMedicationRequestResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'MedicationAdministration' ? (
-                <div className="min-w-0">
-                  <MedicationAdministrationPanel
-                    medicationAdministrations={filteredMedicationAdministrationResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'Patient' ? (
-                <div className="min-w-0">
-                  <PatientPanel
-                    patients={filteredPatientResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'DiagnosticReport' ? (
-                <div className="min-w-0">
-                  <DiagnosticReportPanel
-                    diagnosticReports={filteredDiagnosticReportResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : activeType === 'DocumentReference' ? (
-                <div className="min-w-0">
-                  <DocumentReferencePanel
-                    documentReferences={filteredDocumentReferenceResources}
-                    onRaw={(r: any) => {
-                      setRawResource(r)
-                      setRawOpen(true)
-                    }}
-                  />
-                </div>
-              ) : (
-                <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                  <div className="px-6 sm:px-10 py-6 border-b border-slate-200 bg-white">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="min-w-0">
-                        <div className="text-lg font-bold text-slate-900">{activeType === 'All' ? 'All resources' : activeType}</div>
-                        <div className="text-sm text-slate-600 mt-1.5">
-                          Showing {filtered.length} of {rows.length}
-                        </div>
-                      </div>
+                  {activeType === 'Timeline' ? (
+                    <TimelinePanel
+                      resources={allFilteredResources}
+                      onRaw={openRaw}
+                      onNavigate={navigateTo}
+                    />
+                  ) : activeType === 'All' ? (
+                    <div className="space-y-6">
+                      {types.map((t) => {
+                        const rt = t.resourceType
+                        const items = (filteredByType.get(rt) ?? []).map((r) => r.resource)
+                        if (items.length === 0 && search.trim()) return null
+                        const isCollapsed = collapsedSections.has(rt)
+                        return (
+                          <div key={rt} id={`section-${rt}`}>
+                            {isCollapsed ? (
+                              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                                <div className="px-6 sm:px-10 py-4 bg-white">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCollapse(rt)}
+                                    className="flex items-center gap-2 hover:text-blue-700 transition-colors group w-full"
+                                  >
+                                    <svg className="w-4 h-4 text-slate-400 -rotate-90" viewBox="0 0 20 20" fill="currentColor">
+                                      <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                                    </svg>
+                                    <span className="text-lg font-bold text-slate-900 group-hover:text-blue-700">{rt}</span>
+                                    <span className="text-sm text-slate-500 tabular-nums">{items.length}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCollapse(rt)}
+                                  className="mb-1 flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 transition-colors"
+                                >
+                                  <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                                  </svg>
+                                  Collapse
+                                </button>
+                                {renderPanel(rt, items)}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-slate-50 text-slate-700">
-                        <tr>
-                          <th className="text-left font-semibold px-5 py-4">Type</th>
-                          <th className="text-left font-semibold px-5 py-4">Id</th>
-                          <th className="text-left font-semibold px-5 py-4">Display</th>
-                          <th className="text-left font-semibold px-5 py-4 w-1" />
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {filtered.map((r) => (
-                          <tr key={r.key} className="text-slate-800">
-                            <td className="px-5 py-4 whitespace-nowrap">{r.resourceType}</td>
-                            <td className="px-5 py-4 whitespace-nowrap font-mono text-[13px] text-slate-700">
-                              {r.id ?? '—'}
-                            </td>
-                            <td className="px-5 py-4">{r.display}</td>
-                            <td className="px-5 py-4 whitespace-nowrap">
-                              <button
-                                type="button"
-                                className="min-h-[2.25rem] px-3 py-2 bg-white border border-slate-200 rounded-xl text-[13px] font-medium hover:bg-slate-50 shadow-sm"
-                                onClick={() => {
-                                  setRawResource(r.resource)
-                                  setRawOpen(true)
-                                }}
-                              >
-                                Raw FHIR
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                        {filtered.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="px-5 py-6 text-slate-500">
-                              No resources match your filters.
-                            </td>
-                          </tr>
-                        ) : null}
-                      </tbody>
-                    </table>
-                  </div>
+                  ) : (
+                    <div>{renderPanel(activeType, filteredResourcesForActiveType)}</div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
-          )}
-        </div>
-      </div>
-
-      {rawOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
-              <div className="text-sm font-semibold text-slate-900">Raw FHIR JSON</div>
-              <button
-                type="button"
-                className="min-h-[2.25rem] px-3 py-2 bg-white border border-slate-200 rounded-xl text-[13px] font-medium hover:bg-slate-50 shadow-sm"
-                onClick={() => setRawOpen(false)}
-              >
-                Close
-              </button>
-            </div>
-            <pre className="p-5 text-xs overflow-auto max-h-[75vh]">
-              {rawResource ? JSON.stringify(rawResource, null, 2) : 'null'}
-            </pre>
           </div>
+
+          {rawOpen ? <RawFhirModal resource={rawResource} onClose={() => setRawOpen(false)} /> : null}
         </div>
-      ) : null}
-    </div>
+      </ResourceIndexContext.Provider>
+    </SearchContext.Provider>
   )
 }
 
 export default ReviewShow
-

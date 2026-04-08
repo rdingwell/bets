@@ -16,10 +16,10 @@ declare module '@adonisjs/inertia/types' {
     'auth/signup': ExtractProps<(typeof import('../../inertia/pages/auth/signup.tsx'))['default']>
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.tsx'))['default']>
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.tsx'))['default']>
+    'hc/preview': ExtractProps<(typeof import('../../inertia/pages/hc/preview.tsx'))['default']>
     'home': ExtractProps<(typeof import('../../inertia/pages/home.tsx'))['default']>
     'patient_data_requests/dashboard': ExtractProps<(typeof import('../../inertia/pages/patient_data_requests/dashboard.tsx'))['default']>
     'patient_data_requests/show': ExtractProps<(typeof import('../../inertia/pages/patient_data_requests/show.tsx'))['default']>
-    'hc/preview': ExtractProps<(typeof import('../../inertia/pages/hc/preview.tsx'))['default']>
     'admin/dashboard': ExtractProps<(typeof import('../../inertia/pages/admin/dashboard.tsx'))['default']>
     'admin/health_sites/index': ExtractProps<(typeof import('../../inertia/pages/admin/health_sites/index.tsx'))['default']>
     'admin/health_sites/form': ExtractProps<(typeof import('../../inertia/pages/admin/health_sites/form.tsx'))['default']>
@@ -28,19 +28,8 @@ declare module '@adonisjs/inertia/types' {
     'admin/templates/index': ExtractProps<(typeof import('../../inertia/pages/admin/templates/index.tsx'))['default']>
     'admin/templates/form': ExtractProps<(typeof import('../../inertia/pages/admin/templates/form.tsx'))['default']>
     'review/show': ExtractProps<(typeof import('../../inertia/pages/review/show.tsx'))['default']>
-    'review/components/SectionCard': ExtractProps<(typeof import('../../inertia/pages/review/components/SectionCard.tsx'))['default']>
     'review/components/PatientBanner': ExtractProps<(typeof import('../../inertia/pages/review/components/PatientBanner.tsx'))['default']>
     'review/components/Badge': ExtractProps<(typeof import('../../inertia/pages/review/components/Badge.tsx'))['default']>
-    'review/components/VitalsCard': ExtractProps<(typeof import('../../inertia/pages/review/components/VitalsCard.tsx'))['default']>
-    'review/components/LabsCard': ExtractProps<(typeof import('../../inertia/pages/review/components/LabsCard.tsx'))['default']>
-    'review/components/MedicationsCard': ExtractProps<(typeof import('../../inertia/pages/review/components/MedicationsCard.tsx'))['default']>
-    'review/components/ProblemsCard': ExtractProps<(typeof import('../../inertia/pages/review/components/ProblemsCard.tsx'))['default']>
-    'review/components/DocumentsCard': ExtractProps<(typeof import('../../inertia/pages/review/components/DocumentsCard.tsx'))['default']>
-    'review/components/ImmunizationsCard': ExtractProps<(typeof import('../../inertia/pages/review/components/ImmunizationsCard.tsx'))['default']>
-    'review/components/AllergiesCard': ExtractProps<(typeof import('../../inertia/pages/review/components/AllergiesCard.tsx'))['default']>
-    'review/components/EncountersCard': ExtractProps<(typeof import('../../inertia/pages/review/components/EncountersCard.tsx'))['default']>
-    'review/components/ProceduresCard': ExtractProps<(typeof import('../../inertia/pages/review/components/ProceduresCard.tsx'))['default']>
-    'review/components/ImagingCard': ExtractProps<(typeof import('../../inertia/pages/review/components/ImagingCard.tsx'))['default']>
     'review/resource_types/ResourceTypeSection': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/ResourceTypeSection.tsx'))['default']>
     'review/resource_types/GenericResourceTypePanel': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/GenericResourceTypePanel.tsx'))['default']>
     'review/resource_types/ObservationsPanel': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/ObservationsPanel.tsx'))['default']>
@@ -58,5 +47,13 @@ declare module '@adonisjs/inertia/types' {
     'review/resource_types/PatientPanel': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/PatientPanel.tsx'))['default']>
     'review/resource_types/DiagnosticReportPanel': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/DiagnosticReportPanel.tsx'))['default']>
     'review/resource_types/DocumentReferencePanel': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/DocumentReferencePanel.tsx'))['default']>
+    'review/components/RawFhirModal': ExtractProps<(typeof import('../../inertia/pages/review/components/RawFhirModal.tsx'))['default']>
+    'review/lib/search_context': ExtractProps<(typeof import('../../inertia/pages/review/lib/search_context.ts'))['default']>
+    'review/components/Highlight': ExtractProps<(typeof import('../../inertia/pages/review/components/Highlight.tsx'))['default']>
+    'review/lib/bundle_resource_index': ExtractProps<(typeof import('../../inertia/pages/review/lib/bundle_resource_index.ts'))['default']>
+    'review/lib/resource_index_context': ExtractProps<(typeof import('../../inertia/pages/review/lib/resource_index_context.ts'))['default']>
+    'review/components/ResourceLink': ExtractProps<(typeof import('../../inertia/pages/review/components/ResourceLink.tsx'))['default']>
+    'review/resource_types/TimelinePanel': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/TimelinePanel.tsx'))['default']>
+    'review/lib/use_auto_expand': ExtractProps<(typeof import('../../inertia/pages/review/lib/use_auto_expand.ts'))['default']>
   }
 }
