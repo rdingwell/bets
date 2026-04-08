@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from '@inertiajs/react'
 
 const RequestDetails = ({ request, onDownloadData, onRetryRequest, canRetry }) => {
   const showRetry = request.error?.retryable && canRetry !== false;
@@ -26,16 +27,25 @@ const RequestDetails = ({ request, onDownloadData, onRetryRequest, canRetry }) =
                 <div className="text-sm text-slate-600">No resource counts available.</div>
               )}
             </div>
-            <button
-              type="button"
-              className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors shrink-0"
-              onClick={() => onDownloadData?.(request)}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Download Data
-            </button>
+            <div className="flex items-center gap-3 shrink-0">
+              <Link
+                href={`/review/${request._dbId}`}
+                className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors"
+                onClick={(e) => e.stopPropagation?.()}
+              >
+                Review
+              </Link>
+              <button
+                type="button"
+                className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors"
+                onClick={() => onDownloadData?.(request)}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Download Data
+              </button>
+            </div>
           </div>
           
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5">

@@ -4,12 +4,13 @@
  */
 
 export const controllers = {
-  AdminDashboard: () => import('#controllers/admin_dashboard_controller'),
-  AdminHealthSites: () => import('#controllers/admin_health_sites_controller'),
-  AdminTemplates: () => import('#controllers/admin_templates_controller'),
-  AdminUsers: () => import('#controllers/admin_users_controller'),
-  Home: () => import('#controllers/home_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
   PatientDataRequests: () => import('#controllers/patient_data_requests_controller'),
   Session: () => import('#controllers/session_controller'),
+  Home: () => import('#controllers/home_controller'),
+  AdminDashboard: () => import('#controllers/admin_dashboard_controller'),
+  AdminHealthSites: () => import('#controllers/admin_health_sites_controller'),
+  AdminUsers: () => import('#controllers/admin_users_controller'),
+  AdminTemplates: () => import('#controllers/admin_templates_controller'),
+  Review: () => import('#controllers/review_controller'),
 }

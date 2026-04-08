@@ -41,6 +41,8 @@ router
       .post('dashboard/patient-requests/:id/requeue', [controllers.PatientDataRequests, 'requeue'])
       .as('patient_data_requests.requeue')
 
+    router.get('review/:id', [controllers.Review, 'show']).as('review.show')
+
     router
       .group(() => {
         router.get('/', [controllers.AdminDashboard, 'index']).as('admin.dashboard')

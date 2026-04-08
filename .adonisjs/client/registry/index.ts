@@ -72,6 +72,12 @@ const routes = {
     tokens: [{"old":"/dashboard/patient-requests/:id/requeue","type":0,"val":"dashboard","end":""},{"old":"/dashboard/patient-requests/:id/requeue","type":0,"val":"patient-requests","end":""},{"old":"/dashboard/patient-requests/:id/requeue","type":1,"val":"id","end":""},{"old":"/dashboard/patient-requests/:id/requeue","type":0,"val":"requeue","end":""}],
     types: placeholder as Registry['patient_data_requests.requeue']['types'],
   },
+  'review.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/review/:id',
+    tokens: [{"old":"/review/:id","type":0,"val":"review","end":""},{"old":"/review/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['review.show']['types'],
+  },
   'admin.dashboard': {
     methods: ["GET","HEAD"],
     pattern: '/admin',

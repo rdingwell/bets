@@ -21,6 +21,9 @@ export interface ApiDefinition {
     store: typeof routes['patient_data_requests.store']
     requeue: typeof routes['patient_data_requests.requeue']
   }
+  review: {
+    show: typeof routes['review.show']
+  }
   admin: {
     dashboard: typeof routes['admin.dashboard']
     healthSites: {
