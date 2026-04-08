@@ -12,24 +12,13 @@ type Props = {
   onRaw: (r: any) => void
 }
 
-type BucketKey = 'vitals' | 'labs' | 'imaging' | 'other'
+type BucketKey = 'vital-signs' | 'laboratory' | 'procedure' | 'imaging' | 'social-history' | 'other'
 type Tone = 'slate' | 'emerald' | 'amber' | 'red' | 'blue'
 
-const VITAL_LOINC_CODES = new Set([
-  '85354-9', '8480-6', '8462-4', '8867-4', '8310-5', '8302-2',
-  '29463-7', '39156-5', '59576-9', '8289-1', '9843-4', '2708-6',
-  '59408-5', '9279-1', '72514-3',
+/** Codes from http://terminology.hl7.org/CodeSystem/observation-category that get their own section. */
+const KNOWN_CATEGORIES = new Set<BucketKey>([
+  'vital-signs', 'laboratory', 'procedure', 'imaging', 'social-history',
 ])
-
-function firstCodings(o: any): { system?: string; code?: string }[] {
-  const code = o?.code
-  if (!code || typeof code !== 'object') return []
-  const codings = Array.isArray(code.coding) ? code.coding : []
-  return codings.map((c: any) => ({
-    system: typeof c?.system === 'string' ? c.system : undefined,
-    code: typeof c?.code === 'string' ? c.code : undefined,
-  }))
-}
 
 function categoryOf(o: any): BucketKey {
   const cats = Array.isArray(o?.category) ? o.category : []
@@ -37,20 +26,8 @@ function categoryOf(o: any): BucketKey {
     const codings = Array.isArray(c?.coding) ? c.coding : []
     for (const coding of codings) {
       const code = typeof coding?.code === 'string' ? coding.code : ''
-      if (code === 'vital-signs') return 'vitals'
-      if (code === 'laboratory') return 'labs'
-      if (code === 'imaging') return 'imaging'
+      if (KNOWN_CATEGORIES.has(code as BucketKey)) return code as BucketKey
     }
-  }
-  const codings = firstCodings(o)
-  for (const { system, code } of codings) {
-    const sys = (system ?? '').toLowerCase()
-    if (sys.includes('loinc') && code && VITAL_LOINC_CODES.has(code)) return 'vitals'
-    if (sys.includes('loinc') && code) return 'labs'
-  }
-  const label = (fhirStringish(o?.code) + ' ' + JSON.stringify(o?.code ?? '')).toLowerCase()
-  if (/\b(ct|mri|xr|x-ray|ultrasound|echo|mammogram|imaging|radiology)\b/.test(label)) {
-    return 'imaging'
   }
   return 'other'
 }
@@ -210,10 +187,12 @@ function hasRef(ref: any): boolean {
 // --- sections ------------------------------------------------------------
 
 const SECTIONS: { key: BucketKey; title: string; subtitle: string; anchor: string }[] = [
-  { key: 'vitals', title: 'Vital signs', subtitle: 'Category vital-signs, or common LOINC vital codes when category is missing.', anchor: 'observations-vitals' },
-  { key: 'labs', title: 'Laboratory', subtitle: 'Category laboratory, or other LOINC observations not classified as vitals.', anchor: 'observations-labs' },
-  { key: 'imaging', title: 'Imaging', subtitle: 'Category imaging, or observations whose code suggests imaging.', anchor: 'observations-imaging' },
-  { key: 'other', title: 'Other observations', subtitle: 'Observations that did not match vitals, labs, or imaging.', anchor: 'observations-other' },
+  { key: 'vital-signs', title: 'Vital Signs', subtitle: 'Observations categorized as vital-signs.', anchor: 'observations-vital-signs' },
+  { key: 'laboratory', title: 'Laboratory', subtitle: 'Observations categorized as laboratory.', anchor: 'observations-laboratory' },
+  { key: 'procedure', title: 'Procedure', subtitle: 'Observations categorized as procedure.', anchor: 'observations-procedure' },
+  { key: 'imaging', title: 'Imaging', subtitle: 'Observations categorized as imaging.', anchor: 'observations-imaging' },
+  { key: 'social-history', title: 'Social History', subtitle: 'Observations categorized as social-history.', anchor: 'observations-social-history' },
+  { key: 'other', title: 'Other', subtitle: 'Observations without a recognized category or with categories like survey, exam, therapy, or activity.', anchor: 'observations-other' },
 ]
 
 // --- component row -------------------------------------------------------
@@ -384,14 +363,19 @@ function ObservationCard({ o, onRaw }: { o: any; onRaw: (r: any) => void }) {
 
 const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
   const [expanded, setExpanded] = useState<Record<BucketKey, boolean>>({
-    vitals: false,
-    labs: false,
-    imaging: false,
-    other: false,
+    'vital-signs': false,
+    'laboratory': false,
+    'procedure': false,
+    'imaging': false,
+    'social-history': false,
+    'other': false,
   })
 
   const buckets = useMemo(() => {
-    const out: Record<BucketKey, any[]> = { vitals: [], labs: [], imaging: [], other: [] }
+    const out: Record<BucketKey, any[]> = {
+      'vital-signs': [], 'laboratory': [], 'procedure': [],
+      'imaging': [], 'social-history': [], 'other': [],
+    }
     for (const o of observations ?? []) out[categoryOf(o)].push(o)
     for (const k of Object.keys(out) as BucketKey[]) {
       out[k].sort((a, b) => asMillis(b?.effectiveDateTime || b?.issued) - asMillis(a?.effectiveDateTime || a?.issued))
