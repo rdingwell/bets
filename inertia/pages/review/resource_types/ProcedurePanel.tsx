@@ -96,12 +96,6 @@ const ProcedurePanel: FC<Props> = ({ procedures, onRaw }) => {
                         {typeof p?.recorded === 'string' && p.recorded ? p.recorded : '—'}
                       </div>
                     </div>
-                    {refLabel(p?.subject) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Subject</div>
-                        <div className="text-slate-800 mt-1">{refLabel(p.subject)}</div>
-                      </div>
-                    ) : null}
                     {refLabel(p?.encounter) !== '—' ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>

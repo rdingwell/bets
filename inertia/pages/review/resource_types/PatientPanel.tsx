@@ -1,6 +1,5 @@
 import { type FC, useMemo } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
-import { refLabel } from '../lib/fhir_resource_helpers'
 import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
 
@@ -57,7 +56,7 @@ const PatientPanel: FC<Props> = ({ patients, onRaw }) => {
   return (
     <ResourceTypeSection
       title="Patient"
-      subtitle="Demographics, identifiers, contact, and linked practitioners / organizations."
+      subtitle="Demographics, identifiers, contact, and communication preferences."
       count={patients.length}
     >
       {sorted.length === 0 ? (
@@ -68,8 +67,6 @@ const PatientPanel: FC<Props> = ({ patients, onRaw }) => {
             const id = typeof p?.id === 'string' ? p.id : `idx-${idx}`
             const ids = Array.isArray(p?.identifier) ? p.identifier : []
             const comms = Array.isArray(p?.communication) ? p.communication : []
-            const gps = Array.isArray(p?.generalPractitioner) ? p.generalPractitioner : []
-            const managing = p?.managingOrganization
 
             return (
               <div key={id} className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
@@ -153,27 +150,6 @@ const PatientPanel: FC<Props> = ({ patients, onRaw }) => {
                     </div>
                   ) : null}
 
-                  {gps.length > 0 ? (
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                        General practitioner
-                      </div>
-                      <ul className="list-disc list-inside text-slate-800">
-                        {gps.map((r: any, i: number) => (
-                          <li key={i}>{refLabel(r)}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-
-                  {managing ? (
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Managing organization
-                      </div>
-                      <div className="text-slate-800 mt-1">{refLabel(managing)}</div>
-                    </div>
-                  ) : null}
                 </div>
               </div>
             )

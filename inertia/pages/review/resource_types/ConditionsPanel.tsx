@@ -141,7 +141,7 @@ const ConditionsPanel: FC<Props> = ({ conditions, onRaw }) => {
   return (
     <ResourceTypeSection
       title="Condition"
-      subtitle="Clinical and verification status, onset, severity, body site, staging, evidence, and notes."
+      subtitle="Clinical and verification status, onset, encounter, severity, body site, staging, evidence, and notes."
       count={conditions.length}
     >
       {sorted.length === 0 ? (
@@ -161,10 +161,7 @@ const ConditionsPanel: FC<Props> = ({ conditions, onRaw }) => {
             const abatement = choiceOnsetOrAbatement(c, 'abatement')
             const recorded =
               typeof c?.recordedDate === 'string' && c.recordedDate ? c.recordedDate : '—'
-            const subject = refLabel(c?.subject)
             const encounter = refLabel(c?.encounter)
-            const recorder = refLabel(c?.recorder)
-            const asserter = refLabel(c?.asserter)
             const notes = noteTexts(c)
 
             return (
@@ -210,28 +207,10 @@ const ConditionsPanel: FC<Props> = ({ conditions, onRaw }) => {
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Recorded</div>
                       <div className="text-slate-800 mt-1">{recorded}</div>
                     </div>
-                    {subject !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Subject</div>
-                        <div className="text-slate-800 mt-1">{subject}</div>
-                      </div>
-                    ) : null}
                     {encounter !== '—' ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
                         <div className="text-slate-800 mt-1">{encounter}</div>
-                      </div>
-                    ) : null}
-                    {recorder !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Recorder</div>
-                        <div className="text-slate-800 mt-1">{recorder}</div>
-                      </div>
-                    ) : null}
-                    {asserter !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Asserter</div>
-                        <div className="text-slate-800 mt-1">{asserter}</div>
                       </div>
                     ) : null}
                   </div>

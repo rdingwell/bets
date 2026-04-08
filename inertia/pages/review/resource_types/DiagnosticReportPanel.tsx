@@ -58,7 +58,7 @@ const DiagnosticReportPanel: FC<Props> = ({ diagnosticReports, onRaw }) => {
   return (
     <ResourceTypeSection
       title="DiagnosticReport"
-      subtitle="Results with effective time, performers, specimens, and linked observations."
+      subtitle="Results with effective time, specimens, and linked observations."
       count={diagnosticReports.length}
     >
       {sorted.length === 0 ? (
@@ -72,7 +72,6 @@ const DiagnosticReportPanel: FC<Props> = ({ diagnosticReports, onRaw }) => {
             const results = Array.isArray(r?.result) ? r.result : []
             const imaging = Array.isArray(r?.imagingStudy) ? r.imagingStudy : []
             const specimens = Array.isArray(r?.specimen) ? r.specimen : []
-            const perfs = Array.isArray(r?.performer) ? r.performer : []
             const open = expanded.has(id)
             const resSlice = results.slice(0, open ? 60 : SLOT)
 
@@ -107,12 +106,6 @@ const DiagnosticReportPanel: FC<Props> = ({ diagnosticReports, onRaw }) => {
                         {typeof r?.issued === 'string' && r.issued ? r.issued : '—'}
                       </div>
                     </div>
-                    {refLabel(r?.subject) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Subject</div>
-                        <div className="text-slate-800 mt-1">{refLabel(r.subject)}</div>
-                      </div>
-                    ) : null}
                     {refLabel(r?.encounter) !== '—' ? (
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
@@ -127,17 +120,6 @@ const DiagnosticReportPanel: FC<Props> = ({ diagnosticReports, onRaw }) => {
                       <ul className="list-disc list-inside text-slate-800">
                         {cats.map((c: any, i: number) => (
                           <li key={i}>{fhirStringish(c) || '—'}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-
-                  {perfs.length > 0 ? (
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Performer</div>
-                      <ul className="list-disc list-inside text-slate-800">
-                        {perfs.map((p: any, i: number) => (
-                          <li key={i}>{refLabel(p)}</li>
                         ))}
                       </ul>
                     </div>

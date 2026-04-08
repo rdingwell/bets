@@ -33,7 +33,7 @@ const DocumentReferencePanel: FC<Props> = ({ documentReferences, onRaw }) => {
   return (
     <ResourceTypeSection
       title="DocumentReference"
-      subtitle="Documents with type, authors, dates, and content attachments."
+      subtitle="Documents with type, dates, context, and content attachments."
       count={documentReferences.length}
     >
       {sorted.length === 0 ? (
@@ -44,7 +44,6 @@ const DocumentReferencePanel: FC<Props> = ({ documentReferences, onRaw }) => {
             const id = typeof d?.id === 'string' ? d.id : `idx-${idx}`
             const status = typeof d?.status === 'string' ? d.status : '—'
             const cats = Array.isArray(d?.category) ? d.category : []
-            const authors = Array.isArray(d?.author) ? d.author : []
             const content = Array.isArray(d?.content) ? d.content : []
             const ctx = d?.context && typeof d.context === 'object' ? d.context : null
 
@@ -78,18 +77,6 @@ const DocumentReferencePanel: FC<Props> = ({ documentReferences, onRaw }) => {
                         {typeof d?.date === 'string' && d.date ? d.date : '—'}
                       </div>
                     </div>
-                    {refLabel(d?.subject) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Subject</div>
-                        <div className="text-slate-800 mt-1">{refLabel(d.subject)}</div>
-                      </div>
-                    ) : null}
-                    {refLabel(d?.custodian) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Custodian</div>
-                        <div className="text-slate-800 mt-1">{refLabel(d.custodian)}</div>
-                      </div>
-                    ) : null}
                   </div>
 
                   {ctx ? (
@@ -117,17 +104,6 @@ const DocumentReferencePanel: FC<Props> = ({ documentReferences, onRaw }) => {
                       <ul className="list-disc list-inside text-slate-800">
                         {cats.map((c: any, i: number) => (
                           <li key={i}>{fhirStringish(c) || '—'}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-
-                  {authors.length > 0 ? (
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Author</div>
-                      <ul className="list-disc list-inside text-slate-800">
-                        {authors.map((a: any, i: number) => (
-                          <li key={i}>{refLabel(a)}</li>
                         ))}
                       </ul>
                     </div>

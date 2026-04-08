@@ -57,16 +57,6 @@ function refLabel(ref: any): string {
   return '—'
 }
 
-function participantLine(p: any): string {
-  const types = Array.isArray(p?.type) ? p.type : []
-  const typeStr = types.map((t: any) => fhirStringish(t)).filter(Boolean).join(', ')
-  const ind = refLabel(p?.individual)
-  if (typeStr && ind !== '—') return `${typeStr}: ${ind}`
-  if (ind !== '—') return ind
-  if (typeStr) return typeStr
-  return 'Participant'
-}
-
 function diagnosisLine(d: any): string {
   const cond = refLabel(d?.condition)
   const use = fhirStringish(d?.use)
@@ -186,11 +176,9 @@ const EncounterPanel: FC<Props> = ({ encounters, bundle = null, bundleResources 
               ...(Array.isArray(enc?.reasonCode) ? enc.reasonCode.map((c: any) => fhirStringish(c)) : []),
               ...(Array.isArray(enc?.reasonReference) ? enc.reasonReference.map((r: any) => refLabel(r)) : []),
             ].filter((s) => s && s !== '—')
-            const participants = Array.isArray(enc?.participant) ? enc.participant : []
             const diagnoses = Array.isArray(enc?.diagnosis) ? enc.diagnosis : []
             const locations = Array.isArray(enc?.location) ? enc.location : []
             const hosp = enc?.hospitalization && typeof enc.hospitalization === 'object' ? enc.hospitalization : null
-            const serviceProvider = refLabel(enc?.serviceProvider)
             const matchTargets = encounterMatchTargets(enc, bundle)
             const canonicalEncounter = encounterCanonicalKey(enc)
             const incoming = findBundleResourcesReferencingEncounter(bundleResources, enc, bundle)
@@ -229,14 +217,6 @@ const EncounterPanel: FC<Props> = ({ encounters, bundle = null, bundleResources 
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Period</div>
                       <div className="text-slate-800 mt-1">{periodText(enc)}</div>
                     </div>
-                    {serviceProvider !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                          Service provider
-                        </div>
-                        <div className="text-slate-800 mt-1">{serviceProvider}</div>
-                      </div>
-                    ) : null}
                   </div>
 
                   {reasons.length > 0 ? (
@@ -250,10 +230,6 @@ const EncounterPanel: FC<Props> = ({ encounters, bundle = null, bundleResources 
                     </div>
                   ) : null}
 
-                  {block(`${id}-part`, participants, 'Participants', (p, i) => ({
-                    key: i,
-                    text: participantLine(p),
-                  }))}
                   {block(`${id}-dx`, diagnoses, 'Diagnosis', (d, i) => ({
                     key: i,
                     text: diagnosisLine(d),

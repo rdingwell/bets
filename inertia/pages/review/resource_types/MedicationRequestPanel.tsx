@@ -29,7 +29,7 @@ const MedicationRequestPanel: FC<Props> = ({ medicationRequests, onRaw }) => {
   return (
     <ResourceTypeSection
       title="MedicationRequest"
-      subtitle="Orders with intent, dose instructions, requester, and dispense details."
+      subtitle="Orders with intent, dose instructions, timing, and encounter context."
       count={medicationRequests.length}
     >
       {sorted.length === 0 ? (
@@ -89,12 +89,6 @@ const MedicationRequestPanel: FC<Props> = ({ medicationRequests, onRaw }) => {
                       <div>
                         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Encounter</div>
                         <div className="text-slate-800 mt-1">{refLabel(m.encounter)}</div>
-                      </div>
-                    ) : null}
-                    {refLabel(m?.requester) !== '—' ? (
-                      <div>
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Requester</div>
-                        <div className="text-slate-800 mt-1">{refLabel(m.requester)}</div>
                       </div>
                     ) : null}
                   </div>

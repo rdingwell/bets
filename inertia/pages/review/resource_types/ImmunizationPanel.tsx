@@ -39,7 +39,7 @@ const ImmunizationPanel: FC<Props> = ({ immunizations, onRaw }) => {
   return (
     <ResourceTypeSection
       title="Immunization"
-      subtitle="Vaccine events with lot, site, route, and performer."
+      subtitle="Vaccine events with lot, site, route, and timing."
       count={immunizations.length}
     >
       {sorted.length === 0 ? (
@@ -49,7 +49,6 @@ const ImmunizationPanel: FC<Props> = ({ immunizations, onRaw }) => {
           {sorted.map((i, idx) => {
             const id = typeof i?.id === 'string' ? i.id : `idx-${idx}`
             const status = typeof i?.status === 'string' ? i.status : '—'
-            const performers = Array.isArray(i?.performer) ? i.performer : []
             const reasons = Array.isArray(i?.reasonCode) ? i.reasonCode : []
 
             return (
@@ -125,20 +124,6 @@ const ImmunizationPanel: FC<Props> = ({ immunizations, onRaw }) => {
                     <div>
                       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Dose</div>
                       <div className="text-slate-800 mt-1">{fhirStringish(i.doseQuantity) || '—'}</div>
-                    </div>
-                  ) : null}
-
-                  {performers.length > 0 ? (
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Performer</div>
-                      <ul className="list-disc list-inside text-slate-800">
-                        {performers.map((pe: any, pi: number) => (
-                          <li key={pi}>
-                            {refLabel(pe?.actor)}
-                            {fhirStringish(pe?.function) ? ` · ${fhirStringish(pe.function)}` : ''}
-                          </li>
-                        ))}
-                      </ul>
                     </div>
                   ) : null}
 

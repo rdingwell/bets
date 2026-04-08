@@ -40,7 +40,7 @@ const MedicationAdministrationPanel: FC<Props> = ({ medicationAdministrations, o
   return (
     <ResourceTypeSection
       title="MedicationAdministration"
-      subtitle="Given medications with effective time, context, performer, and dosage."
+      subtitle="Given medications with effective time, encounter context, and dosage."
       count={medicationAdministrations.length}
     >
       {sorted.length === 0 ? (
@@ -51,7 +51,6 @@ const MedicationAdministrationPanel: FC<Props> = ({ medicationAdministrations, o
             const id = typeof m?.id === 'string' ? m.id : `idx-${idx}`
             const status = typeof m?.status === 'string' ? m.status : '—'
             const reasons = Array.isArray(m?.reasonCode) ? m.reasonCode : []
-            const perfs = Array.isArray(m?.performer) ? m.performer : []
             const dosage = m?.dosage && typeof m.dosage === 'object' ? m.dosage : null
             const ctx = m?.context && typeof m.context === 'object' ? m.context : null
 
@@ -99,22 +98,6 @@ const MedicationAdministrationPanel: FC<Props> = ({ medicationAdministrations, o
                       </div>
                     ) : null}
                   </div>
-
-                  {perfs.length > 0 ? (
-                    <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                        Performer
-                      </div>
-                      <ul className="list-disc list-inside text-slate-800">
-                        {perfs.map((pe: any, i: number) => (
-                          <li key={i}>
-                            {refLabel(pe?.actor)}
-                            {fhirStringish(pe?.function) ? ` · ${fhirStringish(pe.function)}` : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
 
                   {dosage ? (
                     <div className="space-y-2">
