@@ -34,4 +34,9 @@ export default await Env.create(new URL('../', import.meta.url), {
   REDIS_PORT: Env.schema.number(),
   REDIS_PASSWORD: Env.schema.string.optional(),
   REDIS_QUEUE: Env.schema.string.optional(),
+
+  // FHIR
+  FHIR_EHX_CONFIG_JSON: Env.schema.string.optional(),
+  FHIR_LOCAL_CONFIG_JSON: Env.schema.string.optional(),
+  FHIR_TASK_POLLING_JSON: Env.schema.string.optional(),
 })

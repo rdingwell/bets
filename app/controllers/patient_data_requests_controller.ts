@@ -1,7 +1,7 @@
 import PatientDataRequest from '#models/patient_data_request'
 import DataRequestBatch from '#models/data_request_batch'
 import HealthSite from '#models/health_site'
-import FetchPatientHealthData from '#jobs/fetch_patient_health_data'
+import SubmitAndPollFhirTask from '#jobs/submit_and_poll_fhir_task'
 import {
   canCreateHealthDataRequest,
   canRequeuePatientDataRequest,
@@ -43,9 +43,9 @@ function healthSitePayload(r: PatientDataRequest) {
 
 function dispatchFetchJob(patientDataRequestId: number) {
   if (app.getEnvironment() === 'test') {
-    return FetchPatientHealthData.dispatchSync({ patientDataRequestId })
+    return SubmitAndPollFhirTask.dispatchSync({ patientDataRequestId })
   }
-  return FetchPatientHealthData.dispatch({ patientDataRequestId })
+  return SubmitAndPollFhirTask.dispatch({ patientDataRequestId })
 }
 
 export default class PatientDataRequestsController {

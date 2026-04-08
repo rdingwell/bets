@@ -1,0 +1,18 @@
+{
+  "servers": {
+    "ehx": {
+      "baseUrl": "https://ehx.example.com/fhir",
+      "auth": { "type": "none" }
+    },
+    "local": {
+      "baseUrl": "http://localhost:8080/fhir",
+      "auth": { "type": "none" }
+    }
+  },
+  "taskPolling": {
+    "initialDelayMs": 5000,
+    "maxDelayMs": 300000,
+    "maxAttempts": 20
+  }
+}
+

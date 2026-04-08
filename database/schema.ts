@@ -46,7 +46,7 @@ export class HealthSiteSchema extends BaseModel {
 }
 
 export class PatientDataRequestSchema extends BaseModel {
-  static $columns = ['batchId', 'bullmqJobId', 'createdAt', 'errorMessage', 'fhirPatientResourceId', 'healthSiteId', 'id', 'patientIdAtSite', 'periodEnd', 'periodStart', 'resultJson', 'resultReference', 'status', 'updatedAt', 'userId'] as const
+  static $columns = ['batchId', 'bullmqJobId', 'createdAt', 'errorMessage', 'fhirPatientResourceId', 'healthSiteId', 'id', 'patientIdAtSite', 'periodEnd', 'periodStart', 'remoteTaskId', 'resultJson', 'resultReference', 'status', 'updatedAt', 'userId'] as const
   $columns = PatientDataRequestSchema.$columns
   @column()
   declare batchId: number
@@ -68,6 +68,8 @@ export class PatientDataRequestSchema extends BaseModel {
   declare periodEnd: DateTime
   @column.date()
   declare periodStart: DateTime
+  @column()
+  declare remoteTaskId: string | null
   @column()
   declare resultJson: any | null
   @column()

@@ -92,6 +92,7 @@
     "csv-parse": "^6.2.1",
     "edge.js": "^6.5.0",
     "fhirpath": "^4.9.2",
+    "liquidjs": "^10.25.4",
     "lucide-react": "^1.7.0",
     "luxon": "^3.7.2",
     "papaparse": "^5.5.3",
