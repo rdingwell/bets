@@ -1,4 +1,4 @@
-import { type FC, useEffect, useMemo, useState } from 'react'
+import { type FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { fhirStringish } from '../lib/fhir_display'
 import { periodText } from '../lib/fhir_resource_helpers'
 import { useResourceNav } from '../lib/resource_index_context'
@@ -6,6 +6,7 @@ import ResourceTypeSection from './ResourceTypeSection'
 import Badge from '../components/Badge'
 import Highlight from '../components/Highlight'
 import ResourceLink from '../components/ResourceLink'
+import TrendModal from '../components/TrendModal'
 
 type Props = {
   observations: any[]
@@ -184,6 +185,22 @@ function hasRef(ref: any): boolean {
   return !!(ref?.reference || ref?.display)
 }
 
+// --- code grouping for trends --------------------------------------------
+
+/** Stable key for grouping observations by the same test/measurement. */
+function codeKey(o: any): string {
+  const codings = Array.isArray(o?.code?.coding) ? o.code.coding : []
+  for (const c of codings) {
+    if (typeof c?.system === 'string' && typeof c?.code === 'string') {
+      return `${c.system}|${c.code}`
+    }
+  }
+  const text = fhirStringish(o?.code)
+  return text || 'unknown'
+}
+
+const TRENDABLE: Set<BucketKey> = new Set(['vital-signs', 'laboratory'])
+
 // --- sections ------------------------------------------------------------
 
 const SECTIONS: { key: BucketKey; title: string; subtitle: string; anchor: string }[] = [
@@ -233,7 +250,7 @@ function RefRow({ label, refs }: { label: string; refs: any[] }) {
 
 // --- single observation card ---------------------------------------------
 
-function ObservationCard({ o, onRaw }: { o: any; onRaw: (r: any) => void }) {
+function ObservationCard({ o, onRaw, onTrend }: { o: any; onRaw: (r: any) => void; onTrend?: (o: any) => void }) {
   const val = valueText(o)
   const interps = interpretationBadges(o)
   const refs = referenceRangeDisplay(o)
@@ -301,6 +318,15 @@ function ObservationCard({ o, onRaw }: { o: any; onRaw: (r: any) => void }) {
               </div>
             )}
           </div>
+          {onTrend && (
+            <button
+              type="button"
+              className="min-h-[2.75rem] px-4 py-2.5 bg-blue-50 border border-blue-200/90 rounded-xl text-[14px] font-medium text-blue-700 hover:bg-blue-100 shadow-sm"
+              onClick={() => onTrend(o)}
+            >
+              Trend
+            </button>
+          )}
           <button
             type="button"
             className="min-h-[2.75rem] px-4 py-2.5 bg-white border border-slate-200/90 rounded-xl text-[14px] font-medium hover:bg-slate-50 shadow-sm"
@@ -371,6 +397,9 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
     'other': false,
   })
 
+  const [trendObs, setTrendObs] = useState<any[] | null>(null)
+  const [trendTitle, setTrendTitle] = useState('')
+
   const buckets = useMemo(() => {
     const out: Record<BucketKey, any[]> = {
       'vital-signs': [], 'laboratory': [], 'procedure': [],
@@ -382,6 +411,26 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
     }
     return out
   }, [observations])
+
+  const codeIndex = useMemo(() => {
+    const idx = new Map<string, any[]>()
+    for (const o of observations ?? []) {
+      const cat = categoryOf(o)
+      if (!TRENDABLE.has(cat)) continue
+      const key = codeKey(o)
+      let arr = idx.get(key)
+      if (!arr) { arr = []; idx.set(key, arr) }
+      arr.push(o)
+    }
+    return idx
+  }, [observations])
+
+  const openTrend = useCallback((o: any) => {
+    const key = codeKey(o)
+    const group = codeIndex.get(key) ?? [o]
+    setTrendTitle(codeLabel(o))
+    setTrendObs(group)
+  }, [codeIndex])
 
   const { highlightedId } = useResourceNav()
 
@@ -414,7 +463,7 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
                 <span className="text-sm text-slate-500 tabular-nums">{total} total</span>
               </div>
               <p className="text-sm text-slate-600 mt-1.5">
-                Split into vitals, laboratory, imaging, and other. Jump to a section below.
+                Split by FHIR observation category. Jump to a section below.
               </p>
             </div>
             <nav className="flex flex-wrap gap-2 shrink-0" aria-label="Observation sections">
@@ -437,6 +486,7 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
       {SECTIONS.map((s) => {
         const list = buckets[s.key]
         const isOpen = expanded[s.key]
+        const isTrendable = TRENDABLE.has(s.key)
         return (
           <div key={s.key} id={s.anchor} className="scroll-mt-6">
             <ResourceTypeSection
@@ -460,7 +510,12 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
               ) : (
                 <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 overflow-hidden bg-white">
                   {list.slice(0, isOpen ? 40 : 10).map((o, idx) => (
-                    <ObservationCard key={o?.id ?? `${s.key}-${idx}`} o={o} onRaw={onRaw} />
+                    <ObservationCard
+                      key={o?.id ?? `${s.key}-${idx}`}
+                      o={o}
+                      onRaw={onRaw}
+                      onTrend={isTrendable ? openTrend : undefined}
+                    />
                   ))}
                 </div>
               )}
@@ -468,6 +523,14 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
           </div>
         )
       })}
+
+      {trendObs && (
+        <TrendModal
+          title={trendTitle}
+          observations={trendObs}
+          onClose={() => setTrendObs(null)}
+        />
+      )}
     </div>
   )
 }
