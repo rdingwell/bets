@@ -44,5 +44,4 @@ export default await Env.create(new URL('../', import.meta.url), {
   ANTHROPIC_API_KEY: Env.schema.string.optional(),
   OPENAI_API_KEY: Env.schema.string.optional(),
   LLM_MODEL: Env.schema.string.optional(),
-  CQL_TO_ELM_URL: Env.schema.string.optional(),
 })

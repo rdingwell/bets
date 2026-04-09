@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { chat } from '#services/llm_service'
+import { translateCqlToElm } from '#lib/cql_translator'
 
 export default class AnalysisController {
   async chat({ request, response }: HttpContext) {
@@ -38,28 +39,11 @@ export default class AnalysisController {
     }
 
     try {
-      const cqlToElmUrl = process.env.CQL_TO_ELM_URL || 'https://cql-translation-service.fly.dev/cql/translator'
-      const resp = await fetch(cqlToElmUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/cql',
-          'Accept': 'application/elm+json',
-        },
-        body: cql,
-      })
-
-      if (!resp.ok) {
-        const text = await resp.text()
-        return response.status(resp.status).json({
-          error: `CQL translation failed: ${text}`,
-        })
-      }
-
-      const elm = await resp.json()
-      return response.json({ elm })
+      const { elm, errors } = await translateCqlToElm(cql)
+      return response.json({ elm, errors })
     } catch (e: any) {
       return response.internalServerError({
-        error: `CQL translation service error: ${e?.message ?? String(e)}. Configure CQL_TO_ELM_URL env var to point to a CQL translation service.`,
+        error: `CQL translation failed: ${e?.message ?? String(e)}`,
       })
     }
   }

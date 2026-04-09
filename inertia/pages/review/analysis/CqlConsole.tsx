@@ -45,6 +45,7 @@ const CqlConsole: FC<Props> = ({ bundle }) => {
   const [cqlText, setCqlText] = useState(SAMPLE_CQL)
   const [results, setResults] = useState<ResultEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const [elapsedMs, setElapsedMs] = useState<number | null>(null)
 
@@ -83,7 +84,7 @@ const CqlConsole: FC<Props> = ({ bundle }) => {
       setEngineReady(true)
     }).catch((e: any) => {
       if (!cancelled) {
-        setEngineError(`Failed to load CQL engine: ${e?.message ?? String(e)}. Install with: npm install cql-execution cql-exec-fhir`)
+        setEngineError(`Failed to load CQL engine: ${e?.message ?? String(e)}`)
       }
     })
     return () => { cancelled = true }
@@ -93,6 +94,7 @@ const CqlConsole: FC<Props> = ({ bundle }) => {
     if (!cqlEngine || !cqlFhir || !bundle) return
     setRunning(true)
     setError(null)
+    setWarning(null)
     setResults(null)
 
     const start = performance.now()
@@ -107,23 +109,36 @@ const CqlConsole: FC<Props> = ({ bundle }) => {
       })
 
       if (!resp.ok) {
-        const errText = await resp.text()
-        throw new Error(`CQL translation failed (${resp.status}): ${errText}`)
+        const errBody = await resp.text()
+        let msg: string
+        try {
+          msg = JSON.parse(errBody)?.error ?? errBody
+        } catch {
+          msg = errBody
+        }
+        throw new Error(msg)
       }
 
-      const { elm } = await resp.json()
+      const data = await resp.json()
+      const elm = data.elm
+      const translationErrors: string[] = Array.isArray(data.errors) ? data.errors : []
+      if (translationErrors.length > 0) {
+        setWarning(`CQL translation warnings:\n${translationErrors.join('\n')}`)
+      }
 
       const lib = new cqlEngine.Library(elm)
       const executor = new cqlEngine.Executor(lib)
 
       const entries = Array.isArray(bundle?.entry) ? bundle.entry : []
-      const resources = entries.map((e: any) => e?.resource).filter(Boolean)
-      const patients = resources.filter((r: any) => r.resourceType === 'Patient')
       const patientSource = cqlFhir.PatientSource?.FHIRv401
-        ? new cqlFhir.PatientSource.FHIRv401()
+        ? cqlFhir.PatientSource.FHIRv401()
         : new (cqlFhir.default?.PatientSource?.FHIRv401 ?? cqlFhir.PatientSource)()
 
-      const bundles = patients.map((p: any) => ({
+      const patients = entries
+        .map((e: any) => e?.resource)
+        .filter((r: any) => r?.resourceType === 'Patient')
+
+      const bundles = patients.map(() => ({
         resourceType: 'Bundle',
         type: 'collection',
         entry: entries.filter((e: any) => e?.resource),
@@ -134,11 +149,10 @@ const CqlConsole: FC<Props> = ({ bundle }) => {
       const executionResults = await executor.exec(patientSource)
 
       const resultEntries: ResultEntry[] = []
-      const patientResults = executionResults.patientResults
-      const patientIds = Object.keys(patientResults)
+      const patientIds = Object.keys(executionResults.patientResults)
       const pid = patientIds[0]
       if (pid) {
-        const pr = patientResults[pid]
+        const pr = executionResults.patientResults[pid]
         for (const [name, value] of Object.entries(pr)) {
           if (name.startsWith('__')) continue
           resultEntries.push({ name, value })
@@ -178,9 +192,6 @@ const CqlConsole: FC<Props> = ({ bundle }) => {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-5">
           <h3 className="text-sm font-semibold text-amber-900">CQL Engine Not Available</h3>
           <p className="text-sm text-amber-800 mt-2">{engineError}</p>
-          <pre className="mt-3 text-xs bg-amber-100/50 rounded-lg p-3 font-mono">
-            npm install cql-execution cql-exec-fhir
-          </pre>
         </div>
       </div>
     )
@@ -225,6 +236,12 @@ const CqlConsole: FC<Props> = ({ bundle }) => {
           <span className="text-xs text-slate-500">{elapsedMs}ms</span>
         )}
       </div>
+
+      {warning && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800 font-mono whitespace-pre-wrap">
+          {warning}
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-800 font-mono whitespace-pre-wrap">
