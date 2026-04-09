@@ -16,10 +16,10 @@ declare module '@adonisjs/inertia/types' {
     'auth/signup': ExtractProps<(typeof import('../../inertia/pages/auth/signup.tsx'))['default']>
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.tsx'))['default']>
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.tsx'))['default']>
+    'hc/preview': ExtractProps<(typeof import('../../inertia/pages/hc/preview.tsx'))['default']>
     'home': ExtractProps<(typeof import('../../inertia/pages/home.tsx'))['default']>
     'patient_data_requests/dashboard': ExtractProps<(typeof import('../../inertia/pages/patient_data_requests/dashboard.tsx'))['default']>
     'patient_data_requests/show': ExtractProps<(typeof import('../../inertia/pages/patient_data_requests/show.tsx'))['default']>
-    'hc/preview': ExtractProps<(typeof import('../../inertia/pages/hc/preview.tsx'))['default']>
     'admin/dashboard': ExtractProps<(typeof import('../../inertia/pages/admin/dashboard.tsx'))['default']>
     'admin/health_sites/index': ExtractProps<(typeof import('../../inertia/pages/admin/health_sites/index.tsx'))['default']>
     'admin/health_sites/form': ExtractProps<(typeof import('../../inertia/pages/admin/health_sites/form.tsx'))['default']>
@@ -56,5 +56,9 @@ declare module '@adonisjs/inertia/types' {
     'review/resource_types/TimelinePanel': ExtractProps<(typeof import('../../inertia/pages/review/resource_types/TimelinePanel.tsx'))['default']>
     'review/lib/use_auto_expand': ExtractProps<(typeof import('../../inertia/pages/review/lib/use_auto_expand.ts'))['default']>
     'review/components/TrendModal': ExtractProps<(typeof import('../../inertia/pages/review/components/TrendModal.tsx'))['default']>
+    'review/analysis/AnalysisContainer': ExtractProps<(typeof import('../../inertia/pages/review/analysis/AnalysisContainer.tsx'))['default']>
+    'review/analysis/FhirPathConsole': ExtractProps<(typeof import('../../inertia/pages/review/analysis/FhirPathConsole.tsx'))['default']>
+    'review/analysis/LlmChat': ExtractProps<(typeof import('../../inertia/pages/review/analysis/LlmChat.tsx'))['default']>
+    'review/analysis/CqlConsole': ExtractProps<(typeof import('../../inertia/pages/review/analysis/CqlConsole.tsx'))['default']>
   }
 }

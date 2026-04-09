@@ -13,4 +13,5 @@ export const controllers = {
   AdminUsers: () => import('#controllers/admin_users_controller'),
   AdminTemplates: () => import('#controllers/admin_templates_controller'),
   Review: () => import('#controllers/review_controller'),
+  Analysis: () => import('#controllers/analysis_controller'),
 }

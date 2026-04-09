@@ -39,4 +39,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   FHIR_EHX_CONFIG_JSON: Env.schema.string.optional(),
   FHIR_LOCAL_CONFIG_JSON: Env.schema.string.optional(),
   FHIR_TASK_POLLING_JSON: Env.schema.string.optional(),
+
+  // LLM / Analysis
+  ANTHROPIC_API_KEY: Env.schema.string.optional(),
+  OPENAI_API_KEY: Env.schema.string.optional(),
+  LLM_MODEL: Env.schema.string.optional(),
+  CQL_TO_ELM_URL: Env.schema.string.optional(),
 })

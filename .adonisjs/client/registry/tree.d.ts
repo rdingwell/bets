@@ -24,6 +24,10 @@ export interface ApiDefinition {
   review: {
     show: typeof routes['review.show']
   }
+  analysis: {
+    chat: typeof routes['analysis.chat']
+    cqlTranslate: typeof routes['analysis.cql_translate']
+  }
   admin: {
     dashboard: typeof routes['admin.dashboard']
     healthSites: {

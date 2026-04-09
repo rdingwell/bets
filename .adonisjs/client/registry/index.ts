@@ -78,6 +78,18 @@ const routes = {
     tokens: [{"old":"/review/:id","type":0,"val":"review","end":""},{"old":"/review/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['review.show']['types'],
   },
+  'analysis.chat': {
+    methods: ["POST"],
+    pattern: '/api/analysis/chat',
+    tokens: [{"old":"/api/analysis/chat","type":0,"val":"api","end":""},{"old":"/api/analysis/chat","type":0,"val":"analysis","end":""},{"old":"/api/analysis/chat","type":0,"val":"chat","end":""}],
+    types: placeholder as Registry['analysis.chat']['types'],
+  },
+  'analysis.cql_translate': {
+    methods: ["POST"],
+    pattern: '/api/analysis/cql-translate',
+    tokens: [{"old":"/api/analysis/cql-translate","type":0,"val":"api","end":""},{"old":"/api/analysis/cql-translate","type":0,"val":"analysis","end":""},{"old":"/api/analysis/cql-translate","type":0,"val":"cql-translate","end":""}],
+    types: placeholder as Registry['analysis.cql_translate']['types'],
+  },
   'admin.dashboard': {
     methods: ["GET","HEAD"],
     pattern: '/admin',

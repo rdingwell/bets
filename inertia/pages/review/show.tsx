@@ -16,6 +16,7 @@ import PatientPanel from '~/pages/review/resource_types/PatientPanel'
 import DiagnosticReportPanel from '~/pages/review/resource_types/DiagnosticReportPanel'
 import DocumentReferencePanel from '~/pages/review/resource_types/DocumentReferencePanel'
 import TimelinePanel from '~/pages/review/resource_types/TimelinePanel'
+import AnalysisContainer from '~/pages/review/analysis/AnalysisContainer'
 import { displayForResource } from '~/pages/review/lib/display_for_resource'
 import { humanName, formatDate } from '~/pages/review/lib/fhir_resource_helpers'
 import { buildResourceIndex } from '~/pages/review/lib/bundle_resource_index'
@@ -250,7 +251,7 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
   }, [rows, byType, search])
 
   const filteredResourcesForActiveType = useMemo(() => {
-    if (activeType === 'All' || activeType === 'Timeline') return []
+    if (activeType === 'All' || activeType === 'Timeline' || activeType === 'Analysis') return []
     return (filteredByType.get(activeType) ?? []).map((r) => r.resource)
   }, [filteredByType, activeType])
 
@@ -301,6 +302,7 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
     const specials: { resourceType: string; count: number }[] = [
       { resourceType: 'All', count: rows.length },
       { resourceType: 'Timeline', count: rows.length },
+      { resourceType: 'Analysis', count: -1 },
     ]
     return [...specials, ...types]
   }, [types, rows.length])
@@ -385,7 +387,7 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
                   <div className="text-sm font-semibold text-slate-900 px-2 py-2">Views</div>
                   <div className="mt-2 flex flex-col">
                     {sidebarEntries.map((t) => {
-                      const isSpecial = t.resourceType === 'All' || t.resourceType === 'Timeline'
+                      const isSpecial = t.resourceType === 'All' || t.resourceType === 'Timeline' || t.resourceType === 'Analysis'
                       const filteredCount = isSpecial
                         ? t.count
                         : (filteredByType.get(t.resourceType) ?? []).length
@@ -400,13 +402,15 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
                               ? 'bg-slate-100 text-slate-900'
                               : 'hover:bg-slate-50 text-slate-700',
                             isSpecial ? 'font-semibold' : '',
-                            t.resourceType === 'Timeline' ? 'mb-2 border-b border-slate-100 pb-2' : '',
+                            t.resourceType === 'Analysis' ? 'mb-2 border-b border-slate-100 pb-2' : '',
                           ]
                             .filter(Boolean)
                             .join(' ')}
                         >
                           <span className="font-medium">{t.resourceType}</span>
-                          <span className="text-xs text-slate-500 tabular-nums">{filteredCount}</span>
+                          {t.count >= 0 && (
+                            <span className="text-xs text-slate-500 tabular-nums">{filteredCount}</span>
+                          )}
                         </button>
                       )
                     })}
@@ -414,7 +418,9 @@ const ReviewShow: FC<Props> = ({ requestId, bundles, selectedBundle, bundle, bun
                 </div>
 
                 <div className="min-w-0">
-                  {activeType === 'Timeline' ? (
+                  {activeType === 'Analysis' ? (
+                    <AnalysisContainer bundle={bundle} requestId={requestId} />
+                  ) : activeType === 'Timeline' ? (
                     <TimelinePanel
                       resources={allFilteredResources}
                       onRaw={openRaw}

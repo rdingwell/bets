@@ -16,6 +16,8 @@ export type ScannedRoutes = {
     'patient_data_requests.store': { paramsTuple?: []; params?: {} }
     'patient_data_requests.requeue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'analysis.chat': { paramsTuple?: []; params?: {} }
+    'analysis.cql_translate': { paramsTuple?: []; params?: {} }
     'admin.dashboard': { paramsTuple?: []; params?: {} }
     'admin.health_sites.index': { paramsTuple?: []; params?: {} }
     'admin.health_sites.create': { paramsTuple?: []; params?: {} }
@@ -74,6 +76,8 @@ export type ScannedRoutes = {
     'session.destroy': { paramsTuple?: []; params?: {} }
     'patient_data_requests.store': { paramsTuple?: []; params?: {} }
     'patient_data_requests.requeue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'analysis.chat': { paramsTuple?: []; params?: {} }
+    'analysis.cql_translate': { paramsTuple?: []; params?: {} }
     'admin.health_sites.store': { paramsTuple?: []; params?: {} }
     'admin.templates.store': { paramsTuple?: []; params?: {} }
   }

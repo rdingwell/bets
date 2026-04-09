@@ -89,6 +89,8 @@
     "adonisjs-jobs": "^0.2.0",
     "axios": "^1.14.0",
     "better-sqlite3": "^12.8.0",
+    "cql-exec-fhir": "^2.1.6",
+    "cql-execution": "^3.3.0",
     "csv-parse": "^6.2.1",
     "edge.js": "^6.5.0",
     "fhirpath": "^4.9.2",

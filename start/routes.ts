@@ -45,6 +45,13 @@ router
 
     router
       .group(() => {
+        router.post('chat', [controllers.Analysis, 'chat'])
+        router.post('cql-translate', [controllers.Analysis, 'cqlTranslate'])
+      })
+      .prefix('api/analysis')
+
+    router
+      .group(() => {
         router.get('/', [controllers.AdminDashboard, 'index']).as('admin.dashboard')
 
         router
