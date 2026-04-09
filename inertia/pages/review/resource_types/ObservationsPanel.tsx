@@ -455,31 +455,27 @@ const ObservationsPanel: FC<Props> = ({ observations, onRaw }) => {
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="px-6 sm:px-10 py-6 border-b border-slate-200 bg-white">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex items-baseline gap-3 flex-wrap">
-                <h2 className="text-lg font-bold text-slate-900">Observations</h2>
-                <span className="text-sm text-slate-500 tabular-nums">{total} total</span>
-              </div>
-              <p className="text-sm text-slate-600 mt-1.5">
-                Split by FHIR observation category. Jump to a section below.
-              </p>
-            </div>
-            <nav className="flex flex-wrap gap-2 shrink-0" aria-label="Observation sections">
-              {SECTIONS.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => scrollToAnchor(s.anchor)}
-                  className="min-h-[2.5rem] px-3 py-2 rounded-xl text-[13px] font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200/80 transition-colors"
-                >
-                  {s.title}
-                  <span className="ml-1.5 text-slate-500 tabular-nums font-medium">({buckets[s.key].length})</span>
-                </button>
-              ))}
-            </nav>
+        <div className="px-6 sm:px-10 py-6 border-b border-slate-200 bg-white space-y-4">
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h2 className="text-lg font-bold text-slate-900">Observations</h2>
+            <span className="text-sm text-slate-500 tabular-nums">{total} total</span>
           </div>
+          <p className="text-sm text-slate-600">
+            Split by FHIR observation category. Jump to a section below.
+          </p>
+          <nav className="flex flex-wrap gap-2" aria-label="Observation sections">
+            {SECTIONS.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => scrollToAnchor(s.anchor)}
+                className="min-h-[2.5rem] px-3 py-2 rounded-xl text-[13px] font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200/80 transition-colors"
+              >
+                {s.title}
+                <span className="ml-1.5 text-slate-500 tabular-nums font-medium">({buckets[s.key].length})</span>
+              </button>
+            ))}
+          </nav>
         </div>
       </div>
 
